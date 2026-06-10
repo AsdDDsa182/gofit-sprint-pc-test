@@ -52,6 +52,7 @@
 
 * {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html,
@@ -63,11 +64,42 @@ body {
   background: var(--color-bg);
   color: #fff;
   font-family: var(--font-ko);
+  overscroll-behavior: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 button,
 input {
   font: inherit;
+}
+
+button,
+label,
+svg,
+img,
+video {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+button,
+label {
+  touch-action: manipulation;
+}
+
+img,
+video {
+  -webkit-user-drag: none;
+  user-drag: none;
+}
+
+input,
+textarea {
+  -webkit-touch-callout: default;
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 .app-root {
@@ -116,8 +148,16 @@ input {
   max-width: min(54rem, var(--app-content-width));
 }
 
+.home-form {
+  height: min(42rem, calc(var(--app-content-height) - clamp(1rem, 4dvh, 2rem)));
+  grid-template-rows:
+    minmax(0, 0.78fr)
+    auto
+    minmax(0, 1.22fr);
+}
+
 .home-kicker {
-  margin-bottom: var(--space-4);
+  margin-bottom: clamp(2rem, min(3.5vw, 5.4dvh), 3rem);
 }
 
 .home-kicker p {
@@ -135,10 +175,13 @@ input {
 }
 
 .home-name-input {
-  margin-top: clamp(1.4rem, min(3.2vw, 5dvh), 3rem);
   padding: clamp(0.85rem, min(1.5vw, 2.4dvh), 1.25rem) clamp(1rem, min(2vw, 3dvh), 1.75rem);
   border-radius: var(--radius-panel);
   font-size: var(--type-ui);
+}
+
+.home-controls {
+  margin-top: clamp(1.9rem, min(4vw, 6dvh), 3.2rem);
 }
 
 .home-start-button {
@@ -784,8 +827,8 @@ input {
 }
 
 .ready-warmup-content {
-  max-width: min(54rem, calc(var(--app-content-width) - clamp(1rem, 3vw, 2rem)));
-  gap: clamp(1.2rem, min(2.8vw, 4dvh), 2.2rem);
+  max-width: min(46rem, calc(var(--app-content-width) - clamp(1rem, 3vw, 2rem)));
+  gap: clamp(1rem, min(2.3vw, 3.4dvh), 1.75rem);
   border: 1px solid rgb(255 255 255 / 0.13);
   border-radius: var(--radius-panel);
   background: #050505;
@@ -931,6 +974,10 @@ input {
   min-height: 0;
   grid-template-columns: clamp(11.5rem, 19vw, 13rem) minmax(0, 1fr);
   overflow: hidden;
+  background: #181818;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.035),
+    0 0 0 1px rgb(255 255 255 / 0.025);
 }
 
 .settings-close-button {
@@ -944,18 +991,20 @@ input {
 .settings-sidebar {
   gap: var(--space-3);
   padding: clamp(0.9rem, min(1.5vw, 2.2dvh), 1.25rem);
+  background: #1c1c1c;
+  padding-top: clamp(1.35rem, min(2.2vw, 3.4dvh), 1.85rem);
 }
 
 .settings-sidebar > img {
   width: clamp(5.4rem, min(10vw, 13dvh), 7rem);
-  margin-bottom: var(--space-2);
+  margin-bottom: clamp(1.1rem, min(1.8vw, 2.8dvh), 1.45rem);
 }
 
 .settings-nav {
   gap: var(--space-2);
 }
 
-.settings-brand {
+.settings-reset-button {
   font-size: var(--type-small);
 }
 
@@ -964,6 +1013,7 @@ input {
   overflow: auto;
   overscroll-behavior: contain;
   padding: clamp(0.9rem, min(1.5vw, 2.2dvh), 1.25rem);
+  background: #181818;
 }
 
 .settings-header {
@@ -990,12 +1040,19 @@ input {
 .settings-media-panel {
   grid-template-columns: minmax(0, 1fr) minmax(17rem, 0.68fr);
   gap: clamp(0.9rem, min(1.5vw, 2.2dvh), 1.25rem);
+  align-items: stretch;
 }
 
 .settings-media-preview {
-  flex: none;
-  height: clamp(16rem, min(31vw, 42dvh), 22rem);
+  min-height: 0;
+  flex: 1 1 auto;
+  height: auto;
   border-radius: var(--radius-panel);
+}
+
+.settings-media-preview-column {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
 }
 
 .settings-media-preview-column h2 {
@@ -1019,9 +1076,11 @@ input {
 }
 
 .settings-media-info {
+  min-height: 0;
   overflow: auto;
   padding: clamp(0.75rem, min(1.1vw, 1.7dvh), 1rem);
   border-radius: var(--radius-panel);
+  background: #202020;
   overscroll-behavior: contain;
 }
 
@@ -1046,6 +1105,48 @@ input {
 
 .settings-media-info ul {
   gap: var(--space-1);
+}
+
+.settings-toggle {
+  position: relative;
+  display: inline-flex;
+  width: 82px;
+  height: 40px;
+  flex: 0 0 82px;
+  align-items: center;
+  border: 1px solid var(--color-line);
+  border-radius: 9999px;
+  background: var(--color-panel-muted);
+  appearance: none;
+  -webkit-appearance: none;
+  overflow: hidden;
+  padding: 0;
+  line-height: 0;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+
+.settings-toggle--on {
+  border-color: var(--color-brand-yellow);
+  background: var(--color-brand-yellow);
+}
+
+.settings-toggle-thumb {
+  position: absolute;
+  top: 50%;
+  left: 5px;
+  display: block;
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  background: #fff;
+  transform: translate3d(0, -50%, 0);
+  transition: transform 180ms ease;
+}
+
+.settings-toggle--on .settings-toggle-thumb {
+  transform: translate3d(42px, -50%, 0);
 }
 
 .running-shell {
@@ -1101,7 +1202,7 @@ input {
     text-align: center;
   }
 
-  .settings-brand {
+  .settings-reset-button {
     display: none;
   }
 

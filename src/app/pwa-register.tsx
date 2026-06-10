@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 
 const CACHE_PREFIX = "gofit-sprint-";
-const SW_UPDATE_RELOAD_KEY = "gofit-sprint-sw-updated-v2";
+const SW_UPDATE_RELOAD_KEY = "gofit-sprint-sw-updated-v3";
 
 function canRegisterServiceWorker() {
   if (!("serviceWorker" in navigator)) {

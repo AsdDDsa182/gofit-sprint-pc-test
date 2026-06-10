@@ -9,7 +9,7 @@ import {
   type FormEvent,
 } from "react";
 import Image from "next/image";
-import { Clock, Crown, Flag, Settings, SportShoe, Timer } from "lucide-react";
+import { Clock, Crown, Flag, Settings, SportShoe, Timer, X } from "lucide-react";
 import {
   ChallengeRecord,
   ChallengeConfig,
@@ -33,7 +33,7 @@ const COPY = {
   settings: "\uc124\uc815",
   nickname: "\ub2c9\ub124\uc784",
   start: "\uc900\ube44\ud558\uae30",
-  namePlaceholder: "\uc774\ub984\uc744 \uc785\ub825\ud558\uc138\uc694",
+  namePlaceholder: "\ucc38\uac00\uc790\uba85\uc744 \uc785\ub825\ud574\uc8fc\uc138\uc694",
   save: "\uc800\uc7a5",
   selected: "\uc120\ud0dd\ub428 ",
   challengeType: "\ucc4c\ub9b0\uc9c0 \ud0c0\uc785",
@@ -76,11 +76,13 @@ const COPY = {
   localMediaHint:
     "\ud0dc\ube14\ub9bf \ub610\ub294 PC\uc5d0 \uc800\uc7a5\ub41c \uc0ac\uc9c4\uc774\ub098 \uc601\uc0c1\uc744 \uc120\ud0dd\ud569\ub2c8\ub2e4.",
   idleTouchPrompt: "\ud654\uba74\uc744 \ud130\uce58\ud574\uc8fc\uc138\uc694",
-  recommendedSpec: "\uad8c\uc7a5 \uc0ac\uc591",
-  recommendedResolution: "\ud574\uc0c1\ub3c4 1920 x 1080",
-  recommendedFormat: "\ud30c\uc77c \ud615\uc2dd MP4, WebM, JPG, PNG",
-  recommendedDuration: "\uad8c\uc7a5 \uae38\uc774 10\ucd08 ~ 60\ucd08",
   rankingReset: "\ub7ad\ud0b9 \ucd08\uae30\ud654",
+  resetSettings: "\ucd08\uae30\ud654",
+  resetSettingsTitle: "\uc124\uc815 \ucd08\uae30\ud654",
+  resetSettingsWarning:
+    "\ub4f1\ub85d\ub41c \ubbf8\ub514\uc5b4, \ucc4c\ub9b0\uc9c0 \uc124\uc815, \ub7ad\ud0b9 \uae30\ub85d\uc744 \ucd08\uae30 \uc0c1\ud0dc\ub85c \ub3cc\ub9bd\ub2c8\ub2e4. \uc9c4\ud589\ud558\uc2dc\uaca0\uc2b5\ub2c8\uae4c?",
+  resetSettingsDetail:
+    "\uae30\ubcf8\uac12\uc740 \uc2dc\uac04 \ucc4c\ub9b0\uc9c0 30\ucd08, \uac70\ub9ac \ucc4c\ub9b0\uc9c0 100m\uc785\ub2c8\ub2e4.",
   change: "\ubcc0\uacbd\ud558\uae30",
   cancel: "\ucde8\uc18c",
   closeSettings: "\uc124\uc815 \ub2eb\uae30",
@@ -96,8 +98,8 @@ const COPY = {
 } as const;
 
 const SECOND_SUFFIX = "\ucd08";
-const DEFAULT_TARGET_TIME = 42;
-const DEFAULT_TARGET_DISTANCE = 300;
+const DEFAULT_TARGET_TIME = 30;
+const DEFAULT_TARGET_DISTANCE = 100;
 const RESULT_AUTO_RETURN_SECONDS = 20;
 const RESULT_AUTO_RETURN_ENABLED = false;
 const RANKING_STORAGE_KEY = "gofit-sprint.records.v1";
@@ -142,6 +144,9 @@ type PendingSettingsChange =
   | {
       kind: "save";
       config: ChallengeConfig;
+    }
+  | {
+      kind: "reset";
     };
 
 type LocalMediaState = {
@@ -461,6 +466,11 @@ export default function Home() {
       return;
     }
 
+    if (pendingSettingsChange.kind === "reset") {
+      resetSettingsToDefault();
+      return;
+    }
+
     writeRankingRecords([]);
     setRankingSnapshot(null);
     setHasConfirmedRankingReset(true);
@@ -576,6 +586,32 @@ export default function Home() {
 
     setChallengeScreenMedia(null);
     setIsChallengeMediaEnabled(false);
+  }
+
+  function resetSettingsToDefault() {
+    if (idleScreenMediaUrlRef.current) {
+      window.URL.revokeObjectURL(idleScreenMediaUrlRef.current);
+      idleScreenMediaUrlRef.current = null;
+    }
+
+    if (challengeScreenMediaUrlRef.current) {
+      window.URL.revokeObjectURL(challengeScreenMediaUrlRef.current);
+      challengeScreenMediaUrlRef.current = null;
+    }
+
+    writeRankingRecords([]);
+    setConfig(DEFAULT_CONFIG);
+    syncDraftFromConfig(DEFAULT_CONFIG);
+    setSettingsCategory("challenge");
+    setIdleScreenMedia(null);
+    setIsIdleScreenEnabled(true);
+    setIsIdleScreenVisible(false);
+    setChallengeScreenMedia(null);
+    setIsChallengeMediaEnabled(true);
+    setHideMetricUntilWarning(false);
+    setRankingSnapshot(null);
+    setPendingSettingsChange(null);
+    setHasConfirmedRankingReset(false);
   }
 
   function resetChallenge() {
@@ -897,6 +933,7 @@ export default function Home() {
           onCategoryChange={setSettingsCategory}
           onClose={closeSettings}
           onConfirmSettingsChange={confirmSettingsChange}
+          onRequestReset={() => setPendingSettingsChange({ kind: "reset" })}
           onSave={saveSettings}
           activeCategory={settingsCategory}
           pendingSettingsChange={pendingSettingsChange}
@@ -917,10 +954,10 @@ export default function Home() {
 
           <section className="home-shell mx-auto flex w-full flex-col items-center justify-center text-center">
             <form
-              className="flex w-full flex-col items-center"
+              className="home-form grid w-full items-center justify-items-center"
               onSubmit={startChallenge}
             >
-              <div className="home-kicker mb-8 flex w-full max-w-xl items-center justify-center gap-5">
+              <div className="home-kicker flex w-full max-w-xl items-center justify-center gap-5 self-end">
                 <span className="h-px flex-1 bg-[var(--color-brand-yellow)]" />
                 <p className="font-display text-xs font-bold uppercase tracking-[0.55em] text-neutral-300">
                   CHALLENGE YOUR LIMIT
@@ -934,26 +971,28 @@ export default function Home() {
                 width={250}
                 height={100}
                 priority
+                draggable={false}
                 className="home-logo h-auto"
               />
 
-              <input
-                aria-label={COPY.nickname}
-                className="home-name-input mt-20 w-full max-w-xl rounded-3xl border border-[var(--color-brand-yellow)] bg-[var(--color-panel)] text-center text-3xl font-bold text-white outline-none placeholder:text-neutral-500"
-                value={nickname}
-                onChange={(event) => setNickname(event.target.value)}
-                placeholder={COPY.namePlaceholder}
-                autoComplete="off"
-              />
+              <div className="home-controls grid w-full max-w-xl self-start">
+                <input
+                  aria-label={COPY.nickname}
+                  className="home-name-input w-full rounded-3xl border border-[var(--color-brand-yellow)] bg-[var(--color-panel)] text-center text-3xl font-bold text-white outline-none placeholder:text-neutral-500"
+                  value={nickname}
+                  onChange={(event) => setNickname(event.target.value)}
+                  placeholder={COPY.namePlaceholder}
+                  autoComplete="off"
+                />
 
-              <button
-                type="submit"
-                disabled={!canStart}
-                className="home-start-button mt-8 flex w-full max-w-xl items-center justify-center gap-10 rounded-3xl border border-[var(--color-brand-yellow)] bg-[var(--color-brand-yellow)] text-4xl font-black text-black disabled:border-[var(--color-line)] disabled:bg-[var(--color-panel-muted)] disabled:text-neutral-600"
-              >
-                <span>{COPY.start}</span>
-                <span className="font-display text-5xl leading-none">&gt;</span>
-              </button>
+                <button
+                  type="submit"
+                  disabled={!canStart}
+                  className="home-start-button relative flex w-full items-center justify-center rounded-3xl border border-[var(--color-brand-yellow)] bg-[var(--color-brand-yellow)] text-4xl font-black text-black disabled:border-[var(--color-line)] disabled:bg-[var(--color-panel-muted)] disabled:text-neutral-600"
+                >
+                  <span>{COPY.start}</span>
+                </button>
+              </div>
             </form>
           </section>
         </>
@@ -1007,6 +1046,7 @@ function MediaFill({
         alt=""
         aria-hidden="true"
         className={className}
+        draggable={false}
         src={media.url}
       />
     );
@@ -1020,6 +1060,7 @@ function MediaFill({
       src={media.url}
       autoPlay
       loop
+      draggable={false}
       muted
       playsInline
     />
@@ -1048,6 +1089,7 @@ function IdleScreen({
             width={250}
             height={100}
             priority
+            draggable={false}
             className="idle-logo h-auto"
           />
         </div>
@@ -1229,6 +1271,7 @@ function SettingsView({
   onIdleMediaChange,
   onIdleMediaRemove,
   onIdleScreenToggle,
+  onRequestReset,
   onSave,
   pendingSettingsChange,
 }: {
@@ -1259,16 +1302,32 @@ function SettingsView({
   onIdleMediaChange: (event: ChangeEvent<HTMLInputElement>) => void;
   onIdleMediaRemove: () => void;
   onIdleScreenToggle: (value: boolean) => void;
+  onRequestReset: () => void;
   onSave: () => void;
   pendingSettingsChange: PendingSettingsChange | null;
 }) {
+  const confirmationTitle =
+    pendingSettingsChange?.kind === "reset"
+      ? COPY.resetSettingsTitle
+      : COPY.rankingReset;
+  const confirmationWarning =
+    pendingSettingsChange?.kind === "reset"
+      ? COPY.resetSettingsWarning
+      : COPY.rankingResetWarning;
+  const confirmationDetail =
+    pendingSettingsChange?.kind === "reset"
+      ? COPY.resetSettingsDetail
+      : COPY.rankingResetDetail;
+  const confirmationAction =
+    pendingSettingsChange?.kind === "reset" ? COPY.resetSettings : COPY.change;
+
   return (
     <section
       className="settings-overlay fixed inset-0 z-30 flex items-center justify-center bg-[var(--color-bg)] text-white"
       onClick={onClose}
     >
       <div
-        className="settings-shell relative grid w-full rounded-[2rem] border border-[var(--color-line)] bg-[var(--color-bg)]"
+        className="settings-shell relative grid w-full rounded-[2rem] border border-[var(--color-line)]"
         onClick={(event) => event.stopPropagation()}
       >
         <button
@@ -1277,18 +1336,18 @@ function SettingsView({
           className="settings-close-button absolute z-20 flex items-center justify-center rounded-full border border-[var(--color-line)] bg-[var(--color-panel)] text-2xl font-black text-white"
           onClick={onClose}
         >
-          X
+          <X aria-hidden="true" size={30} strokeWidth={2.8} />
         </button>
 
         {pendingSettingsChange ? (
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-[var(--color-bg)] px-8">
             <div className="w-full max-w-xl rounded-[2rem] border border-[var(--color-brand-yellow)] bg-[var(--color-panel)] p-8 text-center">
-              <p className="text-4xl font-black">{COPY.rankingReset}</p>
+              <p className="text-4xl font-black">{confirmationTitle}</p>
               <p className="mt-5 text-xl font-bold text-neutral-200">
-                {COPY.rankingResetWarning}
+                {confirmationWarning}
               </p>
               <p className="mt-2 text-base font-bold text-neutral-500">
-                {COPY.rankingResetDetail}
+                {confirmationDetail}
               </p>
               <div className="mt-8 grid grid-cols-2 gap-4">
                 <button
@@ -1303,20 +1362,21 @@ function SettingsView({
                   className="rounded-2xl border border-[var(--color-brand-yellow)] bg-[var(--color-brand-yellow)] px-6 py-4 text-2xl font-black text-black"
                   onClick={onConfirmSettingsChange}
                 >
-                  {COPY.change}
+                  {confirmationAction}
                 </button>
               </div>
             </div>
           </div>
         ) : null}
 
-        <aside className="settings-sidebar flex min-h-0 flex-col border-r border-[var(--color-line)] bg-[var(--color-panel)] px-5 py-6">
+        <aside className="settings-sidebar flex min-h-0 flex-col border-r border-[var(--color-line)] px-5 py-6">
           <Image
             src={LOGO_SRC}
             alt={LOGO_ALT}
             width={250}
             height={100}
             priority
+            draggable={false}
             className="mb-8 h-auto w-32"
           />
 
@@ -1341,12 +1401,16 @@ function SettingsView({
             </SettingsCategoryButton>
           </nav>
 
-          <div className="settings-brand mt-auto rounded-2xl border border-[var(--color-line)] bg-[var(--color-bg)] px-4 py-3 text-sm font-bold text-neutral-400">
-            GOFIT SPRINT
-          </div>
+          <button
+            type="button"
+            className="settings-reset-button mt-auto rounded-2xl border border-[var(--color-line)] bg-[var(--color-bg)] px-4 py-3 text-sm font-black text-neutral-200"
+            onClick={onRequestReset}
+          >
+            {COPY.resetSettings}
+          </button>
         </aside>
 
-        <div className="settings-body flex min-h-0 flex-col bg-[var(--color-bg)] px-7 py-5">
+        <div className="settings-body flex min-h-0 flex-col px-7 py-5">
           <header className="settings-header mb-4 flex shrink-0 items-center border-b border-[var(--color-line)] pb-4 pr-14">
             <div>
               <p className="font-display text-sm font-black text-[var(--color-brand-yellow)]">
@@ -1455,6 +1519,7 @@ function SettingsView({
             </div>
           ) : activeCategory === "idle" ? (
             <SettingsMediaPanel
+              key="idle-media-settings"
               isEnabled={isIdleScreenEnabled}
               media={idleScreenMedia}
               onMediaChange={onIdleMediaChange}
@@ -1466,6 +1531,7 @@ function SettingsView({
             />
           ) : (
             <SettingsMediaPanel
+              key="challenge-media-settings"
               isEnabled={isChallengeMediaEnabled}
               media={challengeScreenMedia}
               onMediaChange={onChallengeMediaChange}
@@ -1476,6 +1542,7 @@ function SettingsView({
               useLabel={COPY.challengeMediaUse}
             >
               <ToggleSetting
+                key="hide-metric-until-warning"
                 checked={hideMetricUntilWarning}
                 description={COPY.hideMetricUntilWarningHint}
                 label={COPY.hideMetricUntilWarning}
@@ -1524,6 +1591,7 @@ function SettingsMediaPanel({
                 alt={LOGO_ALT}
                 width={250}
                 height={100}
+                draggable={false}
                 className="h-auto w-52"
               />
               <p className="text-xl font-black text-neutral-400">
@@ -1587,15 +1655,6 @@ function SettingsMediaPanel({
           </>
         ) : null}
 
-        <div className="mt-4 rounded-2xl border border-[var(--color-line)] px-4 py-3">
-          <p className="text-lg font-black">{COPY.recommendedSpec}</p>
-          <ul className="mt-3 grid gap-2 text-sm font-bold text-neutral-400">
-            <li>{COPY.recommendedResolution}</li>
-            <li>{COPY.recommendedFormat}</li>
-            <li>{COPY.recommendedDuration}</li>
-          </ul>
-        </div>
-
         <button
           type="button"
           className="mt-auto w-full rounded-2xl border border-[var(--color-brand-yellow)] bg-[var(--color-brand-yellow)] px-6 py-3 text-center text-2xl font-black text-black"
@@ -1620,8 +1679,8 @@ function ToggleSetting({
   onChange: (value: boolean) => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-5">
-      <div>
+    <div className="flex min-w-0 items-center justify-between gap-5">
+      <div className="min-w-0">
         <p className="text-xl font-black">{label}</p>
         <p className="mt-1 text-sm font-bold text-neutral-500">
           {description}
@@ -1629,19 +1688,11 @@ function ToggleSetting({
       </div>
       <button
         type="button"
-        className={`h-9 w-16 shrink-0 rounded-full border p-1 ${
-          checked
-            ? "border-[var(--color-brand-yellow)] bg-[var(--color-brand-yellow)]"
-            : "border-[var(--color-line)] bg-[var(--color-panel-muted)]"
-        }`}
+        className={`settings-toggle ${checked ? "settings-toggle--on" : ""}`}
         onClick={() => onChange(!checked)}
         aria-pressed={checked}
       >
-        <span
-          className={`block h-7 w-7 rounded-full bg-white ${
-            checked ? "translate-x-7" : "translate-x-0"
-          }`}
-        />
+        <span className="settings-toggle-thumb" />
       </button>
     </div>
   );
@@ -1872,6 +1923,7 @@ function ResultView({
             width={250}
             height={100}
             priority
+            draggable={false}
             className="result-logo h-auto"
           />
         </header>

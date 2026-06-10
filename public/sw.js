@@ -1,4 +1,4 @@
-const CACHE_NAME = "gofit-sprint-v2";
+const CACHE_NAME = "gofit-sprint-v3";
 const CORE_ASSETS = [
   "/manifest.webmanifest",
   "/brand/gofit-sprint-logo.png",
@@ -54,6 +54,11 @@ self.addEventListener("fetch", (event) => {
   const requestUrl = new URL(request.url);
 
   if (requestUrl.origin !== self.location.origin) {
+    return;
+  }
+
+  if (requestUrl.pathname.startsWith("/_next/")) {
+    event.respondWith(fetch(request, { cache: "no-store" }));
     return;
   }
 
