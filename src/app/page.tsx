@@ -1125,7 +1125,52 @@ function CountdownText({ value }: { value: number }) {
   return (
     <section className="centered-screen stage-screen flex items-center justify-center text-center">
       <div className="countdown-orbit-wrap stage-hero">
-        <div className="countdown-orbit" aria-hidden="true" />
+        <svg
+          aria-hidden="true"
+          className="countdown-orbit"
+          viewBox="0 0 100 100"
+        >
+          <g transform="rotate(-90 50 50)">
+            <circle
+              className="countdown-orbit-line"
+              cx="50"
+              cy="50"
+              fill="none"
+              pathLength="100"
+              r="46"
+              strokeDasharray="0 100"
+              strokeDashoffset="0"
+            >
+              <animate
+                attributeName="stroke-dasharray"
+                calcMode="spline"
+                dur="1s"
+                fill="freeze"
+                keySplines="0.65 0 0.35 1; 0.65 0 0.35 1"
+                keyTimes="0; 0.5; 1"
+                values="0 100; 42 100; 0 100"
+              />
+              <animate
+                attributeName="stroke-dashoffset"
+                calcMode="spline"
+                dur="1s"
+                fill="freeze"
+                keySplines="0.65 0 0.35 1; 0.65 0 0.35 1"
+                keyTimes="0; 0.5; 1"
+                values="0; -50; -100"
+              />
+              <animate
+                attributeName="opacity"
+                calcMode="spline"
+                dur="1s"
+                fill="freeze"
+                keySplines="0.65 0 0.35 1; 0.65 0 0.35 1; 0.65 0 0.35 1; 0.65 0 0.35 1"
+                keyTimes="0; 0.08; 0.5; 0.92; 1"
+                values="0; 1; 1; 1; 0"
+              />
+            </circle>
+          </g>
+        </svg>
         <p
           className={`font-display countdown-number stage-title font-black leading-none tracking-normal ${
             value === 1 ? "countdown-number--one" : ""
