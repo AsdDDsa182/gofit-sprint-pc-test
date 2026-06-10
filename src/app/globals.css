@@ -573,7 +573,7 @@ textarea {
   width: 136vw;
   height: 124dvh;
   pointer-events: none;
-  clip-path: polygon(8% 0, 100% 0, 92% 100%, 0 100%);
+  border-radius: clamp(0.8rem, 1.5vw, 1.5rem);
   rotate: -10deg;
   backface-visibility: hidden;
   will-change: transform, opacity;
@@ -611,7 +611,7 @@ textarea {
     #f7f7f4 78% 88%,
     transparent 88% 100%
   );
-  clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);
+  border-radius: clamp(0.8rem, 1.5vw, 1.5rem);
   rotate: -10deg;
   backface-visibility: hidden;
   will-change: transform, opacity;
@@ -624,46 +624,6 @@ textarea {
   content: "";
   background: linear-gradient(104deg, transparent 0 34%, rgb(255 255 255 / 0.92) 42% 50%, transparent 58% 100%);
   opacity: 0.82;
-}
-
-.finish-speed-lines {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  animation: finish-line-pack 0.92s 0.18s linear both;
-}
-
-.finish-speed-line {
-  fill: none;
-  stroke-width: 4;
-  stroke-linecap: square;
-  stroke-dasharray: 560;
-  stroke-dashoffset: 560;
-  vector-effect: non-scaling-stroke;
-  animation: finish-draw-line 0.48s 0.22s cubic-bezier(0.08, 0.82, 0.12, 1) both;
-}
-
-.finish-speed-line.finish-white {
-  stroke: rgb(247 247 244 / 0.9);
-}
-
-.finish-speed-line.finish-yellow {
-  stroke: var(--color-brand-yellow);
-}
-
-.finish-speed-line.finish-delayed {
-  stroke-width: 3;
-  animation-delay: 0.28s;
-}
-
-.finish-speed-line.finish-rail-top,
-.finish-speed-line.finish-rail-bottom {
-  stroke: rgb(255 255 255 / 0.45);
-  stroke-width: 2;
-  animation-delay: 0.34s;
 }
 
 .finish-title-assembly {
@@ -708,7 +668,7 @@ textarea {
   background:
     linear-gradient(90deg, rgb(255 210 0 / 0.14), rgb(255 255 255 / 0.08), rgb(255 210 0 / 0.1)),
     #070707;
-  clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%);
+  border-radius: clamp(0.4rem, 0.9vw, 0.9rem);
   transform: translate(-50%, -50%) scaleX(0.12);
   transform-origin: center;
   animation: finish-plate-pass 0.68s 0.31s cubic-bezier(0.08, 0.86, 0.12, 1) both;
@@ -743,7 +703,7 @@ textarea {
   height: 8dvh;
   opacity: 0;
   background: var(--color-brand-yellow);
-  clip-path: polygon(4% 0, 100% 0, 96% 100%, 0 100%);
+  border-radius: 999px;
   transform: translateX(-50%) skewX(-11deg) scaleX(0);
   animation: finish-exit-sweep 0.34s 0.8s cubic-bezier(0.08, 0.82, 0.12, 1) both;
 }
@@ -774,8 +734,11 @@ textarea {
   height: clamp(6.4rem, min(14vw, 22dvh), 11.5rem);
   place-items: center;
   overflow: hidden;
-  clip-path: inset(0 100% 0 0);
   animation: finish-reveal 0.44s 0.31s cubic-bezier(0.08, 0.86, 0.12, 1) forwards;
+  opacity: 0;
+  transform: scaleX(0.88);
+  transform-origin: center;
+  will-change: transform, opacity;
 }
 
 .finish-title {
@@ -1492,35 +1455,6 @@ textarea {
   }
 }
 
-@keyframes finish-line-pack {
-  0%,
-  8% {
-    opacity: 0;
-  }
-  20%,
-  70% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes finish-draw-line {
-  0% {
-    opacity: 0;
-    stroke-dashoffset: 560;
-  }
-  18%,
-  76% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    stroke-dashoffset: -260;
-  }
-}
-
 @keyframes finish-assembly-pass {
   0% {
     opacity: 0;
@@ -1614,11 +1548,13 @@ textarea {
 
 @keyframes finish-reveal {
   0% {
-    clip-path: inset(0 100% 0 0);
+    opacity: 0;
+    transform: scaleX(0.88);
   }
   42%,
   100% {
-    clip-path: inset(0 0 0 0);
+    opacity: 1;
+    transform: scaleX(1);
   }
 }
 

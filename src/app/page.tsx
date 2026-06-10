@@ -1193,31 +1193,6 @@ function FinishView() {
       <div className="finish-opening-kicker" aria-hidden="true" />
 
       <div className="finish-broadcast-stinger" aria-hidden="true">
-        <svg
-          className="finish-speed-lines"
-          viewBox="0 0 1200 700"
-          preserveAspectRatio="none"
-        >
-          <path className="finish-speed-line finish-yellow" d="M-40 315 H520" />
-          <path className="finish-speed-line finish-white" d="M1220 372 H680" />
-          <path
-            className="finish-speed-line finish-yellow finish-delayed"
-            d="M-40 430 L490 360"
-          />
-          <path
-            className="finish-speed-line finish-white finish-delayed"
-            d="M1220 245 L710 330"
-          />
-          <path
-            className="finish-speed-line finish-rail-top"
-            d="M90 210 H1110"
-          />
-          <path
-            className="finish-speed-line finish-rail-bottom"
-            d="M90 492 H1110"
-          />
-        </svg>
-
         <div className="finish-title-assembly">
           <div className="finish-rail finish-rail-top" />
           <div className="finish-rail finish-rail-bottom" />
