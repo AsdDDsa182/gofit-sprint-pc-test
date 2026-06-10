@@ -101,7 +101,7 @@ const SECOND_SUFFIX = "\ucd08";
 const DEFAULT_TARGET_TIME = 30;
 const DEFAULT_TARGET_DISTANCE = 100;
 const RESULT_AUTO_RETURN_SECONDS = 20;
-const RESULT_AUTO_RETURN_ENABLED = true;
+const RESULT_AUTO_RETURN_ENABLED = false;
 const RANKING_STORAGE_KEY = "gofit-sprint.records.v1";
 const RANKING_LIMIT = 10;
 const VISIBLE_RANKING_LIMIT = 5;
@@ -1011,7 +1011,7 @@ export default function Home() {
         <ReadyView sensorState={readySensorState} />
       ) : null}
       {stage === "countdown" ? (
-        <CenteredText key={countdownValue}>{countdownValue}</CenteredText>
+        <CountdownText key={countdownValue} value={countdownValue} />
       ) : null}
       {stage === "go" ? <CenteredText>GO</CenteredText> : null}
 
@@ -1121,6 +1121,23 @@ function CenteredText({ children }: { children: React.ReactNode }) {
   );
 }
 
+function CountdownText({ value }: { value: number }) {
+  return (
+    <section className="centered-screen stage-screen flex items-center justify-center text-center">
+      <div className="countdown-orbit-wrap stage-hero">
+        <div className="countdown-orbit" aria-hidden="true" />
+        <p
+          className={`font-display countdown-number stage-title font-black leading-none tracking-normal ${
+            value === 1 ? "countdown-number--one" : ""
+          }`}
+        >
+          {value}
+        </p>
+      </div>
+    </section>
+  );
+}
+
 function ReadyView({ sensorState }: { sensorState: ReadySensorState }) {
   if (sensorState !== "ready") {
     return <WarmupSensorView sensorState={sensorState} />;
@@ -1196,32 +1213,13 @@ function WarmupSensorView({
 function FinishView() {
   return (
     <section
-      aria-label="GOFIT SPRINT FINISH animation"
+      aria-label="GOFIT SPRINT FINISH"
       className="finish-stage"
     >
-      <div className="finish-track-bed" aria-hidden="true" />
-      <div className="finish-opening-swipe" aria-hidden="true" />
-      <div className="finish-opening-kicker" aria-hidden="true" />
-
-      <div className="finish-broadcast-stinger" aria-hidden="true">
-        <div className="finish-title-assembly">
-          <div className="finish-rail finish-rail-top" />
-          <div className="finish-rail finish-rail-bottom" />
-          <div className="finish-plate" />
-          <div className="finish-accent-block finish-accent-left" />
-          <div className="finish-accent-block finish-accent-right" />
-        </div>
-
-        <div className="finish-exit-swipe finish-exit-top" />
-        <div className="finish-exit-swipe finish-exit-bottom" />
-      </div>
-
       <div className="finish-lockup">
-        <div className="finish-mask">
-          <h1 aria-label="FINISH" className="finish-title">
-            FINISH
-          </h1>
-        </div>
+        <h1 aria-label="FINISH" className="finish-title">
+          FINISH
+        </h1>
       </div>
     </section>
   );
@@ -1882,12 +1880,6 @@ function ResultView({
       ? "-"
       : `${rankingSnapshot.currentRank}${COPY.rankSuffix}`;
   const currentRank = rankingSnapshot?.currentRank ?? null;
-  const isCurrentInTopRecords =
-    rankingSnapshot?.topRecords.some(
-      (record) => record.createdAt === rankingSnapshot.currentRecordCreatedAt,
-    ) ?? false;
-  const shouldShowCurrentRankRow =
-    rankingSnapshot !== null && currentRank !== null && !isCurrentInTopRecords;
   const challengeMetricLabel =
     session.challengeType === "time"
       ? "\ucc4c\ub9b0\uc9c0 \uc2dc\uac04"
@@ -1915,13 +1907,11 @@ function ResultView({
         </header>
 
         <div
-          className={`result-board grid min-h-0 items-stretch rounded-[2rem] border border-white/15 ${
-            rankingSnapshot
-              ? "result-board--ranked"
-              : "mx-auto w-full max-w-4xl grid-cols-1"
+          className={`result-panels grid min-h-0 items-stretch ${
+            rankingSnapshot ? "result-panels--ranked" : "result-panels--solo"
           }`}
         >
-          <div className="result-score-column min-h-0 border-white/10">
+          <div className="result-panel result-score-column min-h-0 rounded-[2rem] border border-white/15">
             <div className="result-score-heading flex flex-col items-center">
               <div className="result-kicker-wrap flex items-center justify-center">
                 <p className="font-display result-kicker font-black italic text-white">
@@ -1963,8 +1953,8 @@ function ResultView({
             </div>
           </div>
 
-          {rankingSnapshot && rankingSnapshot.topRecords.length > 0 ? (
-            <aside className="result-ranking-column min-h-0">
+          {rankingSnapshot ? (
+            <aside className="result-panel result-ranking-column min-h-0 rounded-[2rem] border border-white/15">
               <div className="result-ranking-heading flex items-center justify-center">
                 <Crown
                   aria-hidden="true"
@@ -1978,10 +1968,8 @@ function ResultView({
               </div>
               <ResultRankingRows
                 currentRank={currentRank}
-                currentRecordCreatedAt={rankingSnapshot.currentRecordCreatedAt}
                 records={rankingSnapshot.topRecords}
                 session={session}
-                showCurrentRankRow={shouldShowCurrentRankRow}
               />
             </aside>
           ) : null}
@@ -2082,57 +2070,92 @@ function formatRankingSessionValue(session: MachineSession) {
 
 function ResultRankingRows({
   currentRank,
-  currentRecordCreatedAt,
   records,
   session,
-  showCurrentRankRow,
 }: {
   currentRank: number | null;
-  currentRecordCreatedAt: string | null;
   records: RankedChallengeRecord[];
   session: MachineSession;
-  showCurrentRankRow: boolean;
 }) {
+  const rankingSlots = Array.from({ length: VISIBLE_RANKING_LIMIT }, (_, index) => ({
+    index,
+    record: records[index] ?? null,
+    rank: index + 1,
+  }));
+
   return (
     <>
       <ol className="result-ranking-list grid">
-        {records.map((record, index) => (
-          <ResultRankingRow
-            key={`${record.createdAt}-${record.participant}`}
-            index={index}
-            isCurrentRecord={currentRecordCreatedAt === record.createdAt}
-            record={record}
-          />
-        ))}
+        {rankingSlots.map(({ index, rank, record }) =>
+          record ? (
+            <ResultRankingRow
+              key={`${record.createdAt}-${record.participant}`}
+              index={index}
+              record={record}
+            />
+          ) : (
+            <EmptyRankingRow key={`empty-rank-${rank}`} index={index} rank={rank} />
+          ),
+        )}
       </ol>
 
-      {showCurrentRankRow && currentRank !== null ? (
-        <div
-          className="result-ranking-current result-ranking-row ranking-row--you"
-          style={
-            {
-              "--ranking-row-delay": `${820 + records.length * 70}ms`,
-            } as CSSProperties
-          }
-        >
-          <span className="result-rank-number">{currentRank}</span>
-          <span className="font-display min-w-0 flex-1 truncate">YOU</span>
-          <span className="shrink-0">
-            <MetricText value={formatRankingSessionValue(session)} />
-          </span>
-        </div>
-      ) : null}
+      <CurrentRankingRow currentRank={currentRank} session={session} />
     </>
+  );
+}
+
+function CurrentRankingRow({
+  currentRank,
+  session,
+}: {
+  currentRank: number | null;
+  session: MachineSession;
+}) {
+  const currentRankLabel =
+    currentRank === null ? "-" : `${currentRank}${COPY.rankSuffix}`;
+
+  return (
+    <div
+      className="result-ranking-current result-ranking-row ranking-row--you"
+      style={
+        {
+          "--ranking-row-delay": `${820 + VISIBLE_RANKING_LIMIT * 70}ms`,
+        } as CSSProperties
+      }
+    >
+      <span className="result-rank-number result-rank-number--you-label">YOU</span>
+      <span className="font-display result-current-rank-label min-w-0 flex-1 truncate">
+        {currentRankLabel}
+      </span>
+      <span className="shrink-0">
+        <MetricText value={formatRankingSessionValue(session)} />
+      </span>
+    </div>
+  );
+}
+
+function EmptyRankingRow({ index, rank }: { index: number; rank: number }) {
+  return (
+    <li
+      className="ranking-row result-ranking-row ranking-row--empty"
+      style={
+        {
+          "--ranking-row-delay": `${820 + index * 70}ms`,
+        } as CSSProperties
+      }
+    >
+      <span className="result-rank-number">{rank}</span>
+      <span className="font-display min-w-0 flex-1 truncate">-</span>
+      <span className="shrink-0">-</span>
+    </li>
   );
 }
 
 function ResultRankingRow({
   index,
-  isCurrentRecord,
   record,
 }: {
   index: number;
-  isCurrentRecord: boolean;
   record: RankedChallengeRecord;
 }) {
   const rankTheme =
@@ -2146,9 +2169,7 @@ function ResultRankingRow({
 
   return (
     <li
-      className={`ranking-row result-ranking-row ${rankTheme} ${
-        isCurrentRecord ? "ranking-row--you" : ""
-      }`}
+      className={`ranking-row result-ranking-row ${rankTheme}`}
       style={
         {
           "--ranking-row-delay": `${820 + index * 70}ms`,
@@ -2157,7 +2178,7 @@ function ResultRankingRow({
     >
       <span className="result-rank-number">{record.rank}</span>
       <span className="font-display min-w-0 flex-1 truncate">
-        {isCurrentRecord ? "YOU" : record.participant}
+        {record.participant}
       </span>
       <span className="shrink-0">
         <MetricText value={formatRankingRecordValue(record)} />
