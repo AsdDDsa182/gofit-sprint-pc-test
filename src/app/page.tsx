@@ -6,6 +6,7 @@ import {
   useState,
   type CSSProperties,
   type ChangeEvent,
+  type KeyboardEvent,
 } from "react";
 import Image from "next/image";
 import { Clock, Crown, Flag, Settings, SportShoe, Timer, X } from "lucide-react";
@@ -112,6 +113,15 @@ const MOCK_SENSOR_DETECTED = true;
 const MOCK_SENSOR_DETECTION_DELAY_MS = 1000;
 const LOGO_SRC = "/brand/gofit-sprint-logo.png";
 const LOGO_ALT = "GOFIT SPRINT";
+
+function blurInputOnEnter(event: KeyboardEvent<HTMLInputElement>) {
+  if (event.key !== "Enter") {
+    return;
+  }
+
+  event.preventDefault();
+  event.currentTarget.blur();
+}
 
 const DEFAULT_CONFIG: ChallengeConfig = {
   challengeType: "time",
@@ -978,6 +988,7 @@ export default function Home() {
                   className="home-name-input w-full rounded-3xl border border-[var(--color-brand-yellow)] bg-[var(--color-panel)] text-center text-3xl font-bold text-white outline-none placeholder:text-neutral-500"
                   value={nickname}
                   onChange={(event) => setNickname(event.target.value)}
+                  onKeyDown={blurInputOnEnter}
                   placeholder={COPY.namePlaceholder}
                   autoComplete="off"
                 />
@@ -1446,6 +1457,7 @@ function SettingsView({
                     onChange={(event) =>
                       onCustomDraftDistanceChange(event.target.value)
                     }
+                    onKeyDown={blurInputOnEnter}
                     placeholder={COPY.customInput}
                   />
                 </div>
@@ -1477,6 +1489,7 @@ function SettingsView({
                     onChange={(event) =>
                       onCustomDraftTimeChange(event.target.value)
                     }
+                    onKeyDown={blurInputOnEnter}
                     placeholder={COPY.customInput}
                   />
                 </div>
