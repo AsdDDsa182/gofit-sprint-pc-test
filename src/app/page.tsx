@@ -315,12 +315,12 @@ export default function Home() {
   const [idleScreenMedia, setIdleScreenMedia] =
     useState<LocalMediaState | null>(null);
   const [isIdleScreenEnabled, setIsIdleScreenEnabled] =
-    useState(true);
+    useState(false);
   const [isIdleScreenVisible, setIsIdleScreenVisible] = useState(false);
   const [challengeScreenMedia, setChallengeScreenMedia] =
     useState<LocalMediaState | null>(null);
   const [isChallengeMediaEnabled, setIsChallengeMediaEnabled] =
-    useState(true);
+    useState(false);
   const [hideMetricUntilWarning, setHideMetricUntilWarning] = useState(false);
   const [pendingSettingsChange, setPendingSettingsChange] =
     useState<PendingSettingsChange | null>(null);
@@ -604,10 +604,10 @@ export default function Home() {
     syncDraftFromConfig(DEFAULT_CONFIG);
     setSettingsCategory("challenge");
     setIdleScreenMedia(null);
-    setIsIdleScreenEnabled(true);
+    setIsIdleScreenEnabled(false);
     setIsIdleScreenVisible(false);
     setChallengeScreenMedia(null);
-    setIsChallengeMediaEnabled(true);
+    setIsChallengeMediaEnabled(false);
     setHideMetricUntilWarning(false);
     setRankingSnapshot(null);
     setPendingSettingsChange(null);
@@ -1929,7 +1929,7 @@ function ResultView({
         </header>
 
         <div
-          className={`result-board grid min-h-0 items-stretch rounded-[2rem] border border-white/15 bg-black/55 backdrop-blur-sm ${
+          className={`result-board grid min-h-0 items-stretch rounded-[2rem] border border-white/15 ${
             rankingSnapshot
               ? "result-board--ranked"
               : "mx-auto w-full max-w-4xl grid-cols-1"
@@ -1965,12 +1965,12 @@ function ResultView({
 
             <div className="result-metrics grid grid-cols-2 border-t border-white/15 text-left">
               <ResultMetric
-                icon={<Timer aria-hidden="true" size={40} strokeWidth={1.8} />}
+                icon={<Timer aria-hidden="true" size={32} strokeWidth={1.6} />}
                 label={challengeMetricLabel}
                 value={challengeMetricValue}
               />
               <ResultMetric
-                icon={<Flag aria-hidden="true" size={40} strokeWidth={1.8} />}
+                icon={<Flag aria-hidden="true" size={32} strokeWidth={1.6} />}
                 label={recordMetricLabel}
                 value={resultValue}
               />

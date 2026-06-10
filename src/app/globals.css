@@ -265,44 +265,11 @@ textarea {
 
 .result-arena {
   overflow: hidden;
-  background:
-    radial-gradient(circle at 14% 34%, rgb(255 212 0 / 0.12), transparent 18vmin),
-    radial-gradient(circle at 88% 28%, rgb(255 212 0 / 0.14), transparent 22vmin),
-    linear-gradient(115deg, rgb(255 212 0 / 0.12), transparent 18%),
-    linear-gradient(245deg, rgb(255 212 0 / 0.15), transparent 20%),
-    #020202;
-}
-
-.result-arena::before,
-.result-arena::after {
-  position: absolute;
-  inset: 0;
-  content: "";
-  pointer-events: none;
-}
-
-.result-arena::before {
-  background:
-    linear-gradient(90deg, rgb(255 255 255 / 0.06), transparent 9%),
-    linear-gradient(270deg, rgb(255 255 255 / 0.06), transparent 10%),
-    repeating-linear-gradient(
-      115deg,
-      transparent 0,
-      transparent 14vmin,
-      rgb(255 212 0 / 0.08) 14.4vmin,
-      transparent 15.2vmin
-    );
-  opacity: 0.72;
-}
-
-.result-arena::after {
-  background:
-    radial-gradient(ellipse at center, transparent 48%, rgb(0 0 0 / 0.72)),
-    linear-gradient(180deg, rgb(0 0 0 / 0.15), rgb(0 0 0 / 0.72));
+  background: #181818;
 }
 
 .result-logo {
-  width: clamp(8rem, min(15vw, 12dvh), 13rem);
+  width: clamp(6.2rem, min(11vw, 9.5dvh), 9.5rem);
   animation: result-title-enter 360ms ease-out 120ms both;
   filter: drop-shadow(0 0 16px rgb(255 212 0 / 0.24));
 }
@@ -327,6 +294,7 @@ textarea {
   gap: clamp(1rem, min(1.8vw, 2.4dvh), 1.6rem);
   padding: clamp(1rem, min(1.8vw, 2.4dvh), 1.4rem);
   animation: result-board-enter 520ms cubic-bezier(0.2, 0.85, 0.2, 1) both;
+  background: #202020;
   box-shadow:
     inset 0 0 0 1px rgb(255 255 255 / 0.04),
     0 0 48px rgb(0 0 0 / 0.72),
@@ -399,8 +367,8 @@ textarea {
 
 .result-metric-icon {
   display: grid;
-  width: clamp(3.1rem, min(4.4vw, 7dvh), 4rem);
-  height: clamp(3.1rem, min(4.4vw, 7dvh), 4rem);
+  width: clamp(3.1rem, min(4.6vw, 7dvh), 4rem);
+  height: clamp(3.1rem, min(4.6vw, 7dvh), 4rem);
   place-items: center;
   border: 1px solid rgb(255 255 255 / 0.14);
   border-radius: 999px;
@@ -831,7 +799,7 @@ textarea {
   gap: clamp(1rem, min(2.3vw, 3.4dvh), 1.75rem);
   border: 1px solid rgb(255 255 255 / 0.13);
   border-radius: var(--radius-panel);
-  background: #050505;
+  background: #181818;
   padding: clamp(1.45rem, min(2.8vw, 4.4dvh), 2.75rem);
   box-shadow:
     inset 0 0 0 1px rgb(255 255 255 / 0.035),
@@ -1069,7 +1037,7 @@ textarea {
 .settings-media-actions button,
 .settings-body input,
 .settings-body > .flex button,
-.settings-media-info button {
+.settings-media-info button:not(.settings-toggle) {
   padding: clamp(0.6rem, min(1vw, 1.5dvh), 0.85rem) clamp(0.8rem, min(1.4vw, 2dvh), 1.1rem);
   border-radius: clamp(0.75rem, min(1.2vw, 1.8dvh), 1rem);
   font-size: var(--type-ui);
