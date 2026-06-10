@@ -6,6 +6,10 @@
   color-scheme: dark;
   --font-display: "Orbitron", "Pretendard", sans-serif;
   --font-ko: "Pretendard", sans-serif;
+  --app-viewport-height: 100dvh;
+  --app-padding-x: clamp(0.75rem, 1.8vw, 1.5rem);
+  --app-padding-y: clamp(0.45rem, 1.5vh, 1.5rem);
+  --app-content-height: calc(var(--app-viewport-height) - (var(--app-padding-y) * 2));
   --color-bg: #000000;
   --color-panel: #070707;
   --color-panel-muted: #151515;
@@ -17,14 +21,22 @@
   --color-text-muted: #8a8a8a;
 }
 
+@supports not (height: 100dvh) {
+  :root {
+    --app-viewport-height: 100vh;
+  }
+}
+
 * {
   box-sizing: border-box;
 }
 
 html,
 body {
+  width: 100%;
   min-height: 100%;
   margin: 0;
+  overflow: hidden;
   background: var(--color-bg);
   color: #fff;
   font-family: var(--font-ko);
@@ -33,6 +45,83 @@ body {
 button,
 input {
   font: inherit;
+}
+
+.app-root {
+  min-height: var(--app-viewport-height);
+  padding:
+    calc(var(--app-padding-y) + env(safe-area-inset-top, 0px))
+    calc(var(--app-padding-x) + env(safe-area-inset-right, 0px))
+    calc(var(--app-padding-y) + env(safe-area-inset-bottom, 0px))
+    calc(var(--app-padding-x) + env(safe-area-inset-left, 0px));
+}
+
+.app-content,
+.stage-screen {
+  min-height: var(--app-content-height);
+}
+
+.stage-screen {
+  height: var(--app-content-height);
+  max-height: var(--app-content-height);
+}
+
+.challenge-end-button {
+  top: calc(env(safe-area-inset-top, 0px) + clamp(0.55rem, 1.25vh, 1.5rem));
+  right: calc(env(safe-area-inset-right, 0px) + clamp(0.55rem, 1.25vw, 1.5rem));
+  padding: clamp(0.45rem, 1.2vh, 0.75rem) clamp(0.8rem, 1.7vw, 1.25rem);
+  font-size: clamp(0.85rem, min(1.35vw, 2.2vh), 1.125rem);
+}
+
+.settings-button {
+  top: calc(env(safe-area-inset-top, 0px) + clamp(0.55rem, 1.25vh, 1.5rem));
+  right: calc(env(safe-area-inset-right, 0px) + clamp(0.55rem, 1.25vw, 1.5rem));
+  width: clamp(2.55rem, min(5.8vw, 7vh), 3rem);
+  height: clamp(2.55rem, min(5.8vw, 7vh), 3rem);
+}
+
+.home-screen form {
+  max-height: 100%;
+}
+
+.home-kicker {
+  margin-bottom: clamp(0.75rem, 2.6vh, 2rem) !important;
+}
+
+.home-kicker p {
+  overflow-wrap: normal;
+  font-size: clamp(0.5rem, min(1.1vw, 1.6vh), 0.75rem);
+  letter-spacing: clamp(0.18em, 0.75vw, 0.55em);
+  white-space: nowrap;
+}
+
+.home-logo {
+  width: min(34rem, 72vw, calc(var(--app-content-height) * 1.1)) !important;
+  max-height: min(24dvh, 10rem);
+  object-fit: contain;
+}
+
+.home-name-input {
+  margin-top: clamp(1rem, 6vh, 5rem) !important;
+  padding: clamp(0.8rem, 2.6vh, 1.5rem) clamp(1rem, 3vw, 2rem) !important;
+  border-radius: clamp(1rem, 2vw, 1.5rem);
+  font-size: clamp(1.1rem, min(2.5vw, 4vh), 1.875rem) !important;
+}
+
+.home-start-button {
+  margin-top: clamp(0.75rem, 2.6vh, 2rem) !important;
+  gap: clamp(1.25rem, 4vw, 2.5rem) !important;
+  padding: clamp(0.8rem, 2.8vh, 1.5rem) clamp(1rem, 3vw, 2rem) !important;
+  border-radius: clamp(1rem, 2vw, 1.5rem);
+  font-size: clamp(1.35rem, min(3.2vw, 5vh), 2.25rem) !important;
+}
+
+.home-start-button .font-display {
+  font-size: clamp(1.8rem, min(4vw, 6vh), 3rem) !important;
+}
+
+.stage-title {
+  font-size: clamp(5rem, min(24vw, 42dvh), 18rem) !important;
 }
 
 .font-display,
@@ -718,6 +807,593 @@ input {
   transform: rotate(45deg) scale(0.9);
   animation: ready-arrow-chase 980ms ease-in-out infinite;
   animation-delay: calc(var(--ready-arrow-index) * 105ms);
+}
+
+.ready-warmup-content {
+  max-width: min(64rem, calc(100vw - (var(--app-padding-x) * 2) - 1rem));
+  max-height: calc(var(--app-content-height) - 1rem);
+}
+
+.ready-warmup-copy h1 {
+  font-size: clamp(1.45rem, min(4.4vw, 6.2vh), 3rem) !important;
+}
+
+.ready-warmup-status {
+  font-size: clamp(1.05rem, min(2.8vw, 4.4vh), 1.875rem) !important;
+}
+
+.settings-overlay {
+  padding:
+    calc(clamp(0.4rem, 1.5vh, 2.5rem) + env(safe-area-inset-top, 0px))
+    calc(clamp(0.45rem, 2vw, 2rem) + env(safe-area-inset-right, 0px))
+    calc(clamp(0.4rem, 1.5vh, 2.5rem) + env(safe-area-inset-bottom, 0px))
+    calc(clamp(0.45rem, 2vw, 2rem) + env(safe-area-inset-left, 0px));
+}
+
+.settings-shell {
+  height: min(35rem, calc(var(--app-viewport-height) - clamp(1rem, 5vh, 5rem)));
+  max-width: min(64rem, calc(100vw - clamp(1rem, 4vw, 4rem)));
+  grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr);
+}
+
+.settings-close-button {
+  top: clamp(0.6rem, 1.5vh, 1.25rem);
+  right: clamp(0.6rem, 1.5vw, 1.25rem);
+  width: clamp(2.25rem, min(4.8vw, 6vh), 2.75rem);
+  height: clamp(2.25rem, min(4.8vw, 6vh), 2.75rem);
+}
+
+.settings-sidebar > img {
+  width: clamp(5.25rem, min(11vw, 16vh), 8rem) !important;
+  margin-bottom: clamp(0.75rem, 3vh, 2rem) !important;
+}
+
+.settings-body {
+  overflow: hidden;
+}
+
+.settings-title {
+  font-size: clamp(1.45rem, min(3vw, 4.8vh), 1.875rem) !important;
+}
+
+.settings-media-panel {
+  gap: clamp(0.7rem, 1.5vw, 1.5rem) !important;
+}
+
+.settings-media-info {
+  overflow: hidden;
+}
+
+.option-button,
+.settings-category-button {
+  min-height: clamp(2.35rem, 6.2vh, 3rem) !important;
+  padding: clamp(0.55rem, 1.5vh, 1rem) clamp(0.65rem, 1.4vw, 1rem) !important;
+  border-radius: clamp(0.8rem, 1.5vw, 1rem);
+  font-size: clamp(0.82rem, min(1.7vw, 2.7vh), 1.25rem) !important;
+}
+
+.running-screen {
+  border-radius: clamp(1rem, 2vw, 2rem);
+}
+
+.running-score-text {
+  font-size: clamp(5rem, min(27vw, 44dvh), 21rem) !important;
+}
+
+.idle-screen {
+  padding:
+    calc(clamp(0.75rem, 3vh, 2.5rem) + env(safe-area-inset-top, 0px))
+    calc(clamp(0.75rem, 3vw, 2.5rem) + env(safe-area-inset-right, 0px))
+    calc(clamp(0.75rem, 3vh, 2.5rem) + env(safe-area-inset-bottom, 0px))
+    calc(clamp(0.75rem, 3vw, 2.5rem) + env(safe-area-inset-left, 0px));
+}
+
+.idle-touch-prompt {
+  padding: clamp(0.85rem, 2.2vh, 1.25rem) clamp(1.2rem, 4vw, 2.5rem) !important;
+  border-radius: clamp(1rem, 2vw, 1.5rem);
+  font-size: clamp(1.05rem, min(2.8vw, 4vh), 1.875rem) !important;
+}
+
+.result-screen {
+  padding:
+    calc(clamp(0.45rem, 1.5vh, 1.75rem) + env(safe-area-inset-top, 0px))
+    calc(clamp(0.55rem, 2vw, 2rem) + env(safe-area-inset-right, 0px))
+    calc(clamp(0.45rem, 1.5vh, 1.75rem) + env(safe-area-inset-bottom, 0px))
+    calc(clamp(0.55rem, 2vw, 2rem) + env(safe-area-inset-left, 0px));
+}
+
+.result-layout {
+  max-width: min(96rem, 100%);
+}
+
+.result-logo {
+  width: clamp(8rem, 16vw, 15rem) !important;
+}
+
+.result-board {
+  gap: clamp(0.75rem, 2vw, 2rem) !important;
+  margin-top: clamp(0.4rem, 1.3vh, 1.25rem) !important;
+  padding: clamp(0.75rem, 1.8vh, 1.5rem) clamp(0.85rem, 1.9vw, 2.25rem) !important;
+}
+
+.result-kicker,
+.result-ranking-heading p {
+  font-size: clamp(1.25rem, min(3vw, 5vh), 2.25rem) !important;
+}
+
+.result-score-glow {
+  font-size: clamp(4rem, min(13vw, 25dvh), 12rem) !important;
+}
+
+.result-rank-pill {
+  margin-top: clamp(0.45rem, 1.3vh, 1.25rem) !important;
+  padding: clamp(0.45rem, 1.1vh, 0.75rem) clamp(1rem, 2.4vw, 2rem) !important;
+  font-size: clamp(1rem, min(2vw, 3.3vh), 1.5rem) !important;
+}
+
+.result-rank-pill .text-4xl {
+  font-size: clamp(1.4rem, min(3vw, 4.7vh), 2.25rem) !important;
+}
+
+.result-footer {
+  margin-top: clamp(0.35rem, 1.1vh, 1rem) !important;
+  gap: clamp(0.75rem, 2vw, 2.5rem) !important;
+}
+
+.result-footer p {
+  font-size: clamp(0.8rem, min(1.55vw, 2.4vh), 1.25rem) !important;
+}
+
+.result-complete-button {
+  padding: clamp(0.7rem, 1.8vh, 1rem) clamp(2.2rem, 6vw, 5rem) !important;
+  border-radius: clamp(0.9rem, 1.5vw, 1rem);
+  font-size: clamp(1.35rem, min(3vw, 4.8vh), 2.25rem) !important;
+}
+
+@media (max-height: 760px) {
+  :root {
+    --app-padding-x: clamp(0.45rem, 1.2vw, 0.9rem);
+    --app-padding-y: clamp(0.3rem, 0.9vh, 0.7rem);
+  }
+
+  .home-kicker {
+    margin-bottom: clamp(0.35rem, 1.4vh, 0.9rem) !important;
+  }
+
+  .home-logo {
+    width: min(27rem, 58vw, calc(var(--app-content-height) * 0.95)) !important;
+    max-height: 22dvh;
+  }
+
+  .home-name-input {
+    margin-top: clamp(0.65rem, 3vh, 1.4rem) !important;
+    padding: clamp(0.65rem, 1.8vh, 1rem) clamp(0.8rem, 2vw, 1.2rem) !important;
+    font-size: clamp(0.95rem, 2vw, 1.35rem) !important;
+  }
+
+  .home-start-button {
+    margin-top: clamp(0.55rem, 1.5vh, 0.9rem) !important;
+    padding: clamp(0.65rem, 1.8vh, 1rem) clamp(0.8rem, 2vw, 1.2rem) !important;
+    font-size: clamp(1.15rem, 2.5vw, 1.65rem) !important;
+  }
+
+  .home-start-button .font-display {
+    font-size: clamp(1.45rem, 3.2vw, 2.25rem) !important;
+  }
+
+  .stage-title {
+    font-size: clamp(4.5rem, min(22vw, 38dvh), 13rem) !important;
+  }
+
+  .ready-arrow-flow {
+    min-height: clamp(1.8rem, 3.8vh, 3rem) !important;
+    margin-top: clamp(0.35rem, 1vh, 0.8rem) !important;
+  }
+
+  .ready-arrow {
+    width: clamp(1rem, 1.65vw, 1.45rem);
+    height: clamp(1rem, 1.65vw, 1.45rem);
+  }
+
+  .ready-warmup-content {
+    gap: clamp(0.9rem, 2.3vw, 2rem) !important;
+    padding: clamp(1rem, 3vh, 2.25rem) !important;
+  }
+
+  .ready-warmup-copy h1 {
+    font-size: clamp(1.35rem, min(3.8vw, 5.5vh), 2.45rem) !important;
+  }
+
+  .ready-warmup-status {
+    font-size: clamp(1rem, min(2.2vw, 3.7vh), 1.45rem) !important;
+  }
+
+  .ready-warmup-icon {
+    width: clamp(7rem, min(14vw, 24vh), 11rem) !important;
+    height: clamp(7rem, min(14vw, 24vh), 11rem) !important;
+  }
+
+  .settings-shell {
+    height: calc(var(--app-viewport-height) - 0.8rem);
+    max-width: calc(100vw - 0.8rem);
+    grid-template-columns: minmax(7.5rem, 9rem) minmax(0, 1fr);
+    border-radius: 1.1rem !important;
+  }
+
+  .settings-sidebar {
+    padding: 0.65rem !important;
+  }
+
+  .settings-sidebar > img {
+    width: 5rem !important;
+    margin-bottom: 0.6rem !important;
+  }
+
+  .settings-nav {
+    gap: 0.45rem !important;
+  }
+
+  .settings-body {
+    padding: 0.65rem 0.85rem !important;
+  }
+
+  .settings-header {
+    margin-bottom: 0.45rem !important;
+    padding-bottom: 0.45rem !important;
+  }
+
+  .settings-title {
+    font-size: 1.25rem !important;
+  }
+
+  .settings-category-button {
+    min-height: 2.25rem !important;
+    padding: 0.45rem 0.55rem !important;
+    font-size: 0.78rem !important;
+  }
+
+  .option-button {
+    min-height: 2.1rem !important;
+    padding: 0.4rem 0.55rem !important;
+    font-size: 0.82rem !important;
+  }
+
+  .settings-body input {
+    margin-top: 0.5rem !important;
+    padding: 0.55rem 0.75rem !important;
+    border-radius: 0.75rem !important;
+    font-size: 0.95rem !important;
+  }
+
+  .settings-body .grid {
+    gap: 0.5rem !important;
+  }
+
+  .settings-media-panel {
+    grid-template-columns: minmax(0, 1fr) minmax(12rem, 0.72fr) !important;
+    gap: 0.65rem !important;
+  }
+
+  .settings-media-preview-column h2 {
+    margin-bottom: 0.45rem !important;
+    font-size: 1.15rem !important;
+  }
+
+  .settings-media-preview {
+    border-radius: 0.9rem !important;
+  }
+
+  .settings-media-actions {
+    gap: 0.5rem !important;
+    margin-top: 0.55rem !important;
+  }
+
+  .settings-media-actions label,
+  .settings-media-actions button,
+  .settings-body button {
+    border-radius: 0.75rem !important;
+  }
+
+  .settings-media-actions label,
+  .settings-media-actions button {
+    padding: 0.55rem !important;
+    font-size: 0.85rem !important;
+  }
+
+  .settings-media-info {
+    padding: 0.65rem !important;
+    border-radius: 0.9rem !important;
+  }
+
+  .settings-media-info p {
+    line-height: 1.15;
+  }
+
+  .settings-media-info .my-4 {
+    margin-block: 0.55rem !important;
+  }
+
+  .settings-media-info .mt-4 {
+    margin-top: 0.55rem !important;
+  }
+
+  .settings-media-info .rounded-2xl {
+    border-radius: 0.75rem !important;
+  }
+
+  .settings-media-info ul {
+    gap: 0.2rem !important;
+    margin-top: 0.45rem !important;
+  }
+
+  .settings-media-info button,
+  .settings-body > .flex button {
+    padding: 0.55rem 0.8rem !important;
+    font-size: 1rem !important;
+  }
+
+  .running-score-text {
+    font-size: clamp(4.2rem, min(25vw, 40dvh), 15rem) !important;
+  }
+
+  .idle-touch-prompt {
+    padding: 0.7rem 1.2rem !important;
+    font-size: clamp(0.95rem, min(2vw, 3.2vh), 1.25rem) !important;
+  }
+
+  .result-logo {
+    width: clamp(6.75rem, 12vw, 9rem) !important;
+  }
+
+  .result-board {
+    gap: 0.65rem !important;
+    margin-top: 0.3rem !important;
+    padding: 0.55rem 0.75rem !important;
+    border-radius: 1rem !important;
+  }
+
+  .result-score-column {
+    padding-block: 0.45rem 0 !important;
+  }
+
+  .result-score-heading {
+    gap: 0.35rem !important;
+  }
+
+  .result-score-main {
+    margin-top: 0.35rem !important;
+  }
+
+  .result-score-main + .result-metrics {
+    margin-top: 0.45rem !important;
+  }
+
+  .result-score-glow {
+    font-size: clamp(3.3rem, min(11vw, 22dvh), 7.5rem) !important;
+  }
+
+  .result-rank-pill {
+    margin-top: 0.35rem !important;
+    padding: 0.35rem 0.8rem !important;
+    font-size: 0.9rem !important;
+  }
+
+  .result-rank-pill .text-4xl {
+    font-size: 1.35rem !important;
+  }
+
+  .result-metrics {
+    gap: 0.5rem !important;
+    padding-top: 0.45rem !important;
+  }
+
+  .result-metric {
+    min-height: 2.75rem !important;
+    gap: 0.55rem !important;
+  }
+
+  .result-metric + .result-metric {
+    padding-left: 0.65rem !important;
+  }
+
+  .result-metric-icon {
+    width: 2.45rem !important;
+    height: 2.45rem !important;
+  }
+
+  .result-metric-icon svg {
+    width: 1.35rem !important;
+    height: 1.35rem !important;
+  }
+
+  .result-metric-value {
+    font-size: 1.25rem !important;
+  }
+
+  .result-ranking-column {
+    padding-block: 0.45rem 0.15rem !important;
+  }
+
+  .result-ranking-heading {
+    margin-bottom: 0.4rem !important;
+    transform: none !important;
+  }
+
+  .result-ranking-heading svg {
+    width: 1.5rem !important;
+    height: 1.5rem !important;
+  }
+
+  .result-kicker,
+  .result-ranking-heading p {
+    font-size: 1.35rem !important;
+  }
+
+  .result-ranking-list {
+    gap: 0.25rem !important;
+  }
+
+  .result-ranking-list .result-ranking-row {
+    min-height: 2.25rem !important;
+    border-radius: 0.65rem !important;
+    font-size: 0.95rem !important;
+  }
+
+  .result-ranking-list .result-rank-number {
+    width: 2.5rem !important;
+    font-size: 1.25rem !important;
+  }
+
+  .result-ranking-list .ranking-row--you {
+    min-height: 2.55rem !important;
+    font-size: 1rem !important;
+  }
+
+  .result-ranking-list .ranking-row--you .result-rank-number {
+    width: 2.75rem !important;
+    font-size: 1.35rem !important;
+  }
+
+  .result-ranking-current {
+    margin-top: 0.35rem !important;
+  }
+
+  .result-footer {
+    margin-top: 0.35rem !important;
+  }
+
+  .result-footer p {
+    font-size: 0.8rem !important;
+  }
+
+  .result-footer svg {
+    width: 1rem !important;
+    height: 1rem !important;
+  }
+
+  .result-complete-button {
+    padding: 0.55rem 2rem !important;
+    font-size: 1.35rem !important;
+  }
+}
+
+@media (max-width: 700px) {
+  .settings-shell {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .settings-sidebar {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.6rem;
+    border-right: 0 !important;
+    border-bottom: 1px solid var(--color-line);
+    padding: 0.55rem 0.75rem !important;
+  }
+
+  .settings-sidebar > img {
+    width: 4.5rem !important;
+    margin: 0 !important;
+  }
+
+  .settings-nav {
+    display: flex !important;
+    flex: 1;
+    min-width: 0;
+    gap: 0.4rem !important;
+  }
+
+  .settings-category-button {
+    flex: 1;
+    text-align: center !important;
+  }
+
+  .settings-brand {
+    display: none;
+  }
+
+  .settings-body {
+    padding: 0.7rem !important;
+  }
+
+  .settings-header {
+    padding-right: 2.75rem !important;
+  }
+
+  .settings-media-panel {
+    grid-template-columns: 1fr !important;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .settings-media-info {
+    max-height: 12rem;
+  }
+
+  .ready-warmup-content {
+    grid-template-columns: 1fr !important;
+    justify-items: center;
+    text-align: center;
+  }
+
+  .ready-warmup-icon {
+    order: -1;
+  }
+
+  .ready-warmup-dots {
+    justify-content: center;
+  }
+
+  .result-board {
+    grid-template-columns: 1fr !important;
+  }
+
+  .result-score-column {
+    border-right: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  .result-ranking-heading {
+    transform: none;
+  }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --app-padding-x: 0.55rem;
+    --app-padding-y: 0.45rem;
+  }
+
+  .home-kicker {
+    display: none !important;
+  }
+
+  .home-logo {
+    width: min(22rem, 82vw) !important;
+    max-height: 24dvh;
+  }
+
+  .home-name-input,
+  .home-start-button {
+    max-width: min(28rem, 88vw) !important;
+  }
+
+  .stage-title {
+    font-size: clamp(4rem, min(32vw, 34dvh), 9rem) !important;
+  }
+
+  .running-score-text {
+    font-size: clamp(3.6rem, min(34vw, 34dvh), 9rem) !important;
+  }
+
+  .result-screen {
+    padding: 0.45rem !important;
+  }
+
+  .result-footer {
+    flex-direction: column;
+    gap: 0.4rem !important;
+  }
 }
 
 @keyframes stage-pop {

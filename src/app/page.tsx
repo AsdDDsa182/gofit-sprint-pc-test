@@ -720,12 +720,12 @@ export default function Home() {
   }, [stage]);
 
   return (
-    <main className="relative isolate min-h-screen overflow-hidden bg-[var(--color-bg)] px-6 py-6 text-white antialiased">
-      <div className="relative z-10">
+    <main className="app-root relative isolate overflow-hidden bg-[var(--color-bg)] text-white antialiased">
+      <div className="app-content relative z-10">
         {canEndChallenge ? (
           <button
             type="button"
-            className="fixed right-6 top-6 z-10 rounded-full border border-[var(--color-danger)] bg-[var(--color-danger-bg)] px-5 py-3 text-lg font-bold text-red-200"
+            className="challenge-end-button fixed z-10 rounded-full border border-[var(--color-danger)] bg-[var(--color-danger-bg)] font-bold text-red-200"
             onClick={endChallenge}
           >
             {COPY.endChallenge}
@@ -768,18 +768,18 @@ export default function Home() {
             type="button"
             aria-label={COPY.settings}
             title={COPY.settings}
-            className="fixed right-6 top-6 z-10 flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel)] text-white disabled:text-neutral-600"
+            className="settings-button fixed z-10 flex items-center justify-center rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel)] text-white disabled:text-neutral-600"
             onClick={openSettings}
           >
             <Settings aria-hidden="true" size={24} strokeWidth={2.2} />
           </button>
 
-          <section className="home-screen mx-auto flex min-h-[calc(100vh-3rem)] w-full max-w-4xl flex-col items-center justify-center text-center">
+          <section className="home-screen stage-screen mx-auto flex w-full max-w-4xl flex-col items-center justify-center text-center">
             <form
               className="flex w-full flex-col items-center"
               onSubmit={startChallenge}
             >
-              <div className="mb-8 flex w-full max-w-xl items-center justify-center gap-5">
+              <div className="home-kicker mb-8 flex w-full max-w-xl items-center justify-center gap-5">
                 <span className="h-px flex-1 bg-[var(--color-brand-yellow)]" />
                 <p className="font-display text-xs font-bold uppercase tracking-[0.55em] text-neutral-300">
                   CHALLENGE YOUR LIMIT
@@ -798,7 +798,7 @@ export default function Home() {
 
               <input
                 aria-label={COPY.nickname}
-                className="mt-20 w-full max-w-xl rounded-3xl border border-[var(--color-brand-yellow)] bg-[var(--color-panel)] px-8 py-6 text-center text-3xl font-bold text-white outline-none placeholder:text-neutral-500"
+                className="home-name-input mt-20 w-full max-w-xl rounded-3xl border border-[var(--color-brand-yellow)] bg-[var(--color-panel)] text-center text-3xl font-bold text-white outline-none placeholder:text-neutral-500"
                 value={nickname}
                 onChange={(event) => setNickname(event.target.value)}
                 placeholder={COPY.namePlaceholder}
@@ -808,7 +808,7 @@ export default function Home() {
               <button
                 type="submit"
                 disabled={!canStart}
-                className="mt-8 flex w-full max-w-xl items-center justify-center gap-10 rounded-3xl border border-[var(--color-brand-yellow)] bg-[var(--color-brand-yellow)] px-8 py-6 text-4xl font-black text-black disabled:border-[var(--color-line)] disabled:bg-[var(--color-panel-muted)] disabled:text-neutral-600"
+                className="home-start-button mt-8 flex w-full max-w-xl items-center justify-center gap-10 rounded-3xl border border-[var(--color-brand-yellow)] bg-[var(--color-brand-yellow)] text-4xl font-black text-black disabled:border-[var(--color-line)] disabled:bg-[var(--color-panel-muted)] disabled:text-neutral-600"
               >
                 <span>{COPY.start}</span>
                 <span className="font-display text-5xl leading-none">&gt;</span>
@@ -894,7 +894,7 @@ function IdleScreen({
 }) {
   return (
     <section
-      className="idle-screen fixed inset-0 z-40 flex items-end justify-center overflow-hidden bg-black p-10"
+      className="idle-screen fixed inset-0 z-40 flex items-end justify-center overflow-hidden bg-black"
       onPointerDown={onDismiss}
     >
       {media ? (
@@ -912,7 +912,7 @@ function IdleScreen({
         </div>
       )}
       <div className="absolute inset-0 bg-black/20" />
-      <p className="relative z-10 rounded-3xl border border-[var(--color-brand-yellow)] bg-black px-10 py-5 text-3xl font-black text-white">
+      <p className="idle-touch-prompt relative z-10 rounded-3xl border border-[var(--color-brand-yellow)] bg-black text-3xl font-black text-white">
         {COPY.idleTouchPrompt}
       </p>
     </section>
@@ -921,8 +921,8 @@ function IdleScreen({
 
 function CenteredText({ children }: { children: React.ReactNode }) {
   return (
-    <section className="flex min-h-[calc(100vh-3rem)] items-center justify-center text-center">
-      <p className="font-display stage-hero text-9xl font-black leading-none tracking-normal sm:text-[12rem] md:text-[15rem] lg:text-[18rem]">
+    <section className="centered-screen stage-screen flex items-center justify-center text-center">
+      <p className="font-display stage-hero stage-title text-9xl font-black leading-none tracking-normal sm:text-[12rem] md:text-[15rem] lg:text-[18rem]">
         {children}
       </p>
     </section>
@@ -935,8 +935,8 @@ function ReadyView({ sensorState }: { sensorState: ReadySensorState }) {
   }
 
   return (
-    <section className="flex min-h-[calc(100vh-3rem)] flex-col items-center justify-center overflow-hidden text-center">
-      <p className="font-display stage-hero text-9xl font-black leading-none tracking-normal sm:text-[12rem] md:text-[15rem] lg:text-[18rem]">
+    <section className="ready-screen stage-screen flex flex-col items-center justify-center overflow-hidden text-center">
+      <p className="font-display stage-hero stage-title text-9xl font-black leading-none tracking-normal sm:text-[12rem] md:text-[15rem] lg:text-[18rem]">
         READY
       </p>
 
@@ -965,7 +965,7 @@ function WarmupSensorView({
   const isDetected = sensorState === "detected";
 
   return (
-    <section className="ready-warmup-screen flex min-h-[calc(100vh-3rem)] items-center justify-center overflow-hidden">
+    <section className="ready-warmup-screen stage-screen flex items-center justify-center overflow-hidden">
       <div className="ready-warmup-content grid w-full max-w-5xl grid-cols-[minmax(0,1fr)_auto] items-center">
         <div className="ready-warmup-copy">
           <p className="font-display text-sm font-black uppercase tracking-[0.55em] text-[var(--color-brand-yellow)]">
@@ -1115,17 +1115,17 @@ function SettingsView({
 }) {
   return (
     <section
-      className="fixed inset-0 z-30 flex items-center justify-center bg-[var(--color-bg)] px-8 py-10 text-white"
+      className="settings-overlay fixed inset-0 z-30 flex items-center justify-center bg-[var(--color-bg)] text-white"
       onClick={onClose}
     >
       <div
-        className="relative grid h-[min(35rem,calc(100vh-8rem))] w-full max-w-5xl grid-cols-[12rem_minmax(0,1fr)] overflow-hidden rounded-[2rem] border border-[var(--color-line)] bg-[var(--color-bg)]"
+        className="settings-shell relative grid w-full overflow-hidden rounded-[2rem] border border-[var(--color-line)] bg-[var(--color-bg)]"
         onClick={(event) => event.stopPropagation()}
       >
         <button
           type="button"
           aria-label={COPY.closeSettings}
-          className="absolute right-5 top-5 z-20 flex h-11 w-11 items-center justify-center rounded-full border border-[var(--color-line)] bg-[var(--color-panel)] text-2xl font-black text-white"
+          className="settings-close-button absolute z-20 flex items-center justify-center rounded-full border border-[var(--color-line)] bg-[var(--color-panel)] text-2xl font-black text-white"
           onClick={onClose}
         >
           X
@@ -1161,7 +1161,7 @@ function SettingsView({
           </div>
         ) : null}
 
-        <aside className="flex min-h-0 flex-col border-r border-[var(--color-line)] bg-[var(--color-panel)] px-5 py-6">
+        <aside className="settings-sidebar flex min-h-0 flex-col border-r border-[var(--color-line)] bg-[var(--color-panel)] px-5 py-6">
           <Image
             src={LOGO_SRC}
             alt={LOGO_ALT}
@@ -1171,7 +1171,7 @@ function SettingsView({
             className="mb-8 h-auto w-32"
           />
 
-          <nav className="grid gap-3">
+          <nav className="settings-nav grid gap-3">
             <SettingsCategoryButton
               isSelected={activeCategory === "challenge"}
               onClick={() => onCategoryChange("challenge")}
@@ -1192,18 +1192,18 @@ function SettingsView({
             </SettingsCategoryButton>
           </nav>
 
-          <div className="mt-auto rounded-2xl border border-[var(--color-line)] bg-[var(--color-bg)] px-4 py-3 text-sm font-bold text-neutral-400">
+          <div className="settings-brand mt-auto rounded-2xl border border-[var(--color-line)] bg-[var(--color-bg)] px-4 py-3 text-sm font-bold text-neutral-400">
             GOFIT SPRINT
           </div>
         </aside>
 
-        <div className="flex min-h-0 flex-col bg-[var(--color-bg)] px-7 py-5">
-          <header className="mb-4 flex shrink-0 items-center border-b border-[var(--color-line)] pb-4 pr-14">
+        <div className="settings-body flex min-h-0 flex-col bg-[var(--color-bg)] px-7 py-5">
+          <header className="settings-header mb-4 flex shrink-0 items-center border-b border-[var(--color-line)] pb-4 pr-14">
             <div>
               <p className="font-display text-sm font-black text-[var(--color-brand-yellow)]">
                 SETTINGS
               </p>
-              <h1 className="mt-1 text-3xl font-black leading-none">
+              <h1 className="settings-title mt-1 text-3xl font-black leading-none">
                 {COPY.settingsTitle}
               </h1>
             </div>
@@ -1352,10 +1352,10 @@ function SettingsMediaPanel({
   useLabel: string;
 }) {
   return (
-    <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.15fr)_minmax(18rem,0.85fr)] gap-6">
-      <div className="flex min-h-0 flex-col">
+    <div className="settings-media-panel grid min-h-0 flex-1 grid-cols-[minmax(0,1.15fr)_minmax(18rem,0.85fr)] gap-6">
+      <div className="settings-media-preview-column flex min-h-0 flex-col">
         <h2 className="mb-3 text-2xl font-black">{title}</h2>
-        <div className="relative min-h-0 flex-1 overflow-hidden rounded-3xl border border-[var(--color-line)] bg-black">
+        <div className="settings-media-preview relative min-h-0 flex-1 overflow-hidden rounded-3xl border border-[var(--color-line)] bg-black">
           {media ? (
             <MediaFill className="h-full w-full object-contain" media={media} />
           ) : (
@@ -1374,7 +1374,7 @@ function SettingsMediaPanel({
           )}
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-3">
+        <div className="settings-media-actions mt-4 grid grid-cols-2 gap-3">
           <label className="cursor-pointer rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel)] px-5 py-3 text-center text-xl font-black">
             {COPY.selectMedia}
             <input
@@ -1395,7 +1395,7 @@ function SettingsMediaPanel({
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-col rounded-3xl border border-[var(--color-line)] bg-[var(--color-panel)] p-4">
+      <div className="settings-media-info flex min-h-0 flex-col rounded-3xl border border-[var(--color-line)] bg-[var(--color-panel)] p-4">
         <p className="text-lg font-black text-neutral-300">{COPY.mediaFile}</p>
         <p className="mt-2 break-all text-xl font-black text-white">
           {media?.fileName ?? COPY.noMediaSelected}
@@ -1540,7 +1540,7 @@ function SettingsCategoryButton({
   return (
     <button
       type="button"
-      className={`rounded-2xl border px-4 py-4 text-left text-base font-black ${
+      className={`settings-category-button rounded-2xl border px-4 py-4 text-left text-base font-black ${
         isSelected
           ? "border-[var(--color-brand-yellow)] bg-[var(--color-brand-yellow)] text-black"
           : "border-[var(--color-line)] bg-[var(--color-bg)] text-neutral-300"
@@ -1564,7 +1564,7 @@ function OptionButton({
   return (
     <button
       type="button"
-      className={`min-h-12 rounded-2xl border px-4 py-3 text-center text-lg font-black sm:text-xl ${
+      className={`option-button min-h-12 rounded-2xl border px-4 py-3 text-center text-lg font-black sm:text-xl ${
         isSelected
           ? "border-[var(--color-brand-yellow)] bg-[var(--color-brand-yellow)] text-black"
           : "border-[var(--color-line)] bg-[var(--color-panel)] text-white"
@@ -1590,7 +1590,7 @@ function RunningScoreboard({
   value: string;
 }) {
   return (
-    <section className="relative mx-auto flex min-h-[calc(100vh-3rem)] w-full max-w-6xl flex-col items-center justify-center overflow-hidden text-center">
+    <section className="running-screen stage-screen relative mx-auto flex w-full max-w-6xl flex-col items-center justify-center overflow-hidden text-center">
       {media ? (
         <div className="absolute inset-0 z-0 overflow-hidden rounded-[2rem]">
           <MediaFill media={media} />
@@ -1599,7 +1599,7 @@ function RunningScoreboard({
       ) : null}
       {showMetric ? (
         <p
-          className={`relative z-10 font-score running-value text-[8rem] font-bold leading-none tracking-normal sm:text-[13rem] md:text-[17rem] lg:text-[21rem] ${
+          className={`running-score-text relative z-10 font-score running-value text-[8rem] font-bold leading-none tracking-normal sm:text-[13rem] md:text-[17rem] lg:text-[21rem] ${
             isWarning ? "text-red-500" : "text-white"
           }`}
         >
@@ -1704,8 +1704,8 @@ function ResultView({
     session.challengeType === "time" ? COPY.finalRecord : COPY.record;
 
   return (
-    <section className="result-arena fixed inset-0 overflow-hidden px-8 py-7 text-white">
-      <div className="relative z-10 mx-auto flex h-full max-w-[96rem] flex-col">
+    <section className="result-arena result-screen fixed inset-0 overflow-hidden text-white">
+      <div className="result-layout relative z-10 mx-auto flex h-full max-w-[96rem] flex-col">
         <header className="flex shrink-0 items-center justify-between">
           <Image
             src={LOGO_SRC}
@@ -1968,5 +1968,3 @@ function ResultRankingRow({
     </li>
   );
 }
-
-{/* test */}

@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 
+const CACHE_PREFIX = "gofit-sprint-";
+
 function canRegisterServiceWorker() {
   if (!("serviceWorker" in navigator)) {
     return false;
@@ -14,8 +16,39 @@ function canRegisterServiceWorker() {
   );
 }
 
+function cleanupDevelopmentPwaCache() {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker
+      .getRegistrations()
+      .then((registrations) =>
+        Promise.all(
+          registrations.map((registration) => registration.unregister()),
+        ),
+      )
+      .catch(() => undefined);
+  }
+
+  if ("caches" in window) {
+    window.caches
+      .keys()
+      .then((cacheNames) =>
+        Promise.all(
+          cacheNames
+            .filter((cacheName) => cacheName.startsWith(CACHE_PREFIX))
+            .map((cacheName) => window.caches.delete(cacheName)),
+        ),
+      )
+      .catch(() => undefined);
+  }
+}
+
 export function PWARegister() {
   useEffect(() => {
+    if (process.env.NODE_ENV !== "production") {
+      cleanupDevelopmentPwaCache();
+      return;
+    }
+
     if (!canRegisterServiceWorker()) {
       return;
     }
