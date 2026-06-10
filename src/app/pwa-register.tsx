@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 
 const CACHE_PREFIX = "gofit-sprint-";
+const SW_UPDATE_RELOAD_KEY = "gofit-sprint-sw-updated-v2";
 
 function canRegisterServiceWorker() {
   if (!("serviceWorker" in navigator)) {
@@ -53,18 +54,51 @@ export function PWARegister() {
       return;
     }
 
+    const reloadOnceForServiceWorkerUpdate = () => {
+      if (window.sessionStorage.getItem(SW_UPDATE_RELOAD_KEY)) {
+        return;
+      }
+
+      window.sessionStorage.setItem(SW_UPDATE_RELOAD_KEY, "1");
+      window.location.reload();
+    };
+
+    const handleServiceWorkerMessage = (event: MessageEvent) => {
+      if (event.data?.type === "GOFIT_SW_UPDATED") {
+        reloadOnceForServiceWorkerUpdate();
+      }
+    };
+
+    navigator.serviceWorker.addEventListener(
+      "message",
+      handleServiceWorkerMessage,
+    );
+
     const register = () => {
-      navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+      navigator.serviceWorker
+        .register("/sw.js")
+        .then((registration) => registration.update())
+        .catch(() => undefined);
     };
 
     if (document.readyState === "complete") {
       register();
-      return;
+      return () =>
+        navigator.serviceWorker.removeEventListener(
+          "message",
+          handleServiceWorkerMessage,
+        );
     }
 
     window.addEventListener("load", register, { once: true });
 
-    return () => window.removeEventListener("load", register);
+    return () => {
+      window.removeEventListener("load", register);
+      navigator.serviceWorker.removeEventListener(
+        "message",
+        handleServiceWorkerMessage,
+      );
+    };
   }, []);
 
   return null;

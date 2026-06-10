@@ -1,8 +1,65 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import "@fontsource/orbitron/latin.css";
 import "pretendard/dist/web/static/pretendard.css";
 import "./globals.css";
 import { PWARegister } from "./pwa-register";
+
+const developmentPwaCleanupScript = `
+(function () {
+  var reloadKey = "gofit-dev-sw-cleaned-v2";
+  var cleanupTasks = [];
+
+  if ("serviceWorker" in navigator) {
+    cleanupTasks.push(
+      navigator.serviceWorker
+        .getRegistrations()
+        .then(function (registrations) {
+          return Promise.all(
+            registrations.map(function (registration) {
+              return registration.unregister();
+            })
+          );
+        })
+        .catch(function () {})
+    );
+  }
+
+  if ("caches" in window) {
+    cleanupTasks.push(
+      window.caches
+        .keys()
+        .then(function (cacheNames) {
+          return Promise.all(
+            cacheNames
+              .filter(function (cacheName) {
+                return cacheName.indexOf("gofit-sprint-") === 0;
+              })
+              .map(function (cacheName) {
+                return window.caches.delete(cacheName);
+              })
+          );
+        })
+        .catch(function () {})
+    );
+  }
+
+  if (!cleanupTasks.length) {
+    return;
+  }
+
+  Promise.all(cleanupTasks).then(function () {
+    if (
+      navigator.serviceWorker &&
+      navigator.serviceWorker.controller &&
+      !window.sessionStorage.getItem(reloadKey)
+    ) {
+      window.sessionStorage.setItem(reloadKey, "1");
+      window.location.reload();
+    }
+  });
+})();
+`;
 
 export const metadata: Metadata = {
   applicationName: "GOFIT SPRINT",
@@ -54,6 +111,13 @@ export default function RootLayout({
   return (
     <html lang="ko">
       <body>
+        {process.env.NODE_ENV !== "production" ? (
+          <Script
+            id="gofit-dev-pwa-cleanup"
+            strategy="beforeInteractive"
+            dangerouslySetInnerHTML={{ __html: developmentPwaCleanupScript }}
+          />
+        ) : null}
         <PWARegister />
         {children}
       </body>

@@ -1,6 +1,5 @@
-const CACHE_NAME = "gofit-sprint-v1";
+const CACHE_NAME = "gofit-sprint-v2";
 const CORE_ASSETS = [
-  "/",
   "/manifest.webmanifest",
   "/brand/gofit-sprint-logo.png",
   "/icons/icon-192.png",
@@ -27,11 +26,21 @@ self.addEventListener("activate", (event) => {
       .then((cacheNames) =>
         Promise.all(
           cacheNames
-            .filter((cacheName) => cacheName !== CACHE_NAME)
+            .filter(
+              (cacheName) =>
+                cacheName.startsWith("gofit-sprint-") &&
+                cacheName !== CACHE_NAME
+            )
             .map((cacheName) => caches.delete(cacheName))
         )
       )
       .then(() => self.clients.claim())
+      .then(() => self.clients.matchAll({ type: "window" }))
+      .then((clients) =>
+        clients.forEach((client) =>
+          client.postMessage({ type: "GOFIT_SW_UPDATED" })
+        )
+      )
   );
 });
 
@@ -50,19 +59,13 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response.ok) {
-            const clonedResponse = response.clone();
-            caches
-              .open(CACHE_NAME)
-              .then((cache) => cache.put("/", clonedResponse))
-              .catch(() => undefined);
-          }
-
-          return response;
-        })
-        .catch(() => caches.match("/"))
+      fetch(request, { cache: "no-store" }).catch(
+        () =>
+          new Response(
+            "<!doctype html><html lang=\"ko\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>GOFIT SPRINT</title></head><body style=\"margin:0;background:#000;color:#fff;font-family:sans-serif;display:grid;place-items:center;min-height:100dvh;text-align:center\"><strong>GOFIT SPRINT</strong><br/>네트워크 연결을 확인해주세요.</body></html>",
+            { headers: { "Content-Type": "text/html; charset=utf-8" } }
+          )
+      )
     );
     return;
   }

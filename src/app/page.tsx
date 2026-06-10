@@ -774,7 +774,7 @@ export default function Home() {
             <Settings aria-hidden="true" size={24} strokeWidth={2.2} />
           </button>
 
-          <section className="home-screen stage-screen mx-auto flex w-full max-w-4xl flex-col items-center justify-center text-center">
+          <section className="home-shell mx-auto flex w-full flex-col items-center justify-center text-center">
             <form
               className="flex w-full flex-col items-center"
               onSubmit={startChallenge}
@@ -793,7 +793,7 @@ export default function Home() {
                 width={250}
                 height={100}
                 priority
-                className="home-logo h-auto w-[min(34rem,78vw)]"
+                className="home-logo h-auto"
               />
 
               <input
@@ -907,7 +907,7 @@ function IdleScreen({
             width={250}
             height={100}
             priority
-            className="h-auto w-[min(34rem,72vw)]"
+            className="idle-logo h-auto"
           />
         </div>
       )}
@@ -922,7 +922,7 @@ function IdleScreen({
 function CenteredText({ children }: { children: React.ReactNode }) {
   return (
     <section className="centered-screen stage-screen flex items-center justify-center text-center">
-      <p className="font-display stage-hero stage-title text-9xl font-black leading-none tracking-normal sm:text-[12rem] md:text-[15rem] lg:text-[18rem]">
+      <p className="font-display stage-hero stage-title font-black leading-none tracking-normal">
         {children}
       </p>
     </section>
@@ -935,8 +935,8 @@ function ReadyView({ sensorState }: { sensorState: ReadySensorState }) {
   }
 
   return (
-    <section className="ready-screen stage-screen flex flex-col items-center justify-center overflow-hidden text-center">
-      <p className="font-display stage-hero stage-title text-9xl font-black leading-none tracking-normal sm:text-[12rem] md:text-[15rem] lg:text-[18rem]">
+    <section className="ready-shell flex flex-col items-center justify-center text-center">
+      <p className="font-display stage-hero stage-title font-black leading-none tracking-normal">
         READY
       </p>
 
@@ -965,17 +965,17 @@ function WarmupSensorView({
   const isDetected = sensorState === "detected";
 
   return (
-    <section className="ready-warmup-screen stage-screen flex items-center justify-center overflow-hidden">
-      <div className="ready-warmup-content grid w-full max-w-5xl grid-cols-[minmax(0,1fr)_auto] items-center">
+    <section className="ready-warmup-shell flex items-center justify-center">
+      <div className="ready-warmup-content grid w-full grid-cols-[minmax(0,1fr)_auto] items-center">
         <div className="ready-warmup-copy">
           <p className="font-display text-sm font-black uppercase tracking-[0.55em] text-[var(--color-brand-yellow)]">
             SENSOR CHECK
           </p>
-          <h1 className="mt-6 max-w-4xl text-4xl font-black leading-tight text-white md:text-5xl">
+          <h1 className="ready-warmup-title mt-6 font-black leading-tight text-white">
             {COPY.warmupTitle}
           </h1>
           <p
-            className={`ready-warmup-status mt-7 text-2xl font-black leading-snug md:text-3xl ${
+            className={`ready-warmup-status mt-7 font-black leading-snug ${
               isDetected ? "ready-warmup-status--detected" : ""
             }`}
           >
@@ -1119,7 +1119,7 @@ function SettingsView({
       onClick={onClose}
     >
       <div
-        className="settings-shell relative grid w-full overflow-hidden rounded-[2rem] border border-[var(--color-line)] bg-[var(--color-bg)]"
+        className="settings-shell relative grid w-full rounded-[2rem] border border-[var(--color-line)] bg-[var(--color-bg)]"
         onClick={(event) => event.stopPropagation()}
       >
         <button
@@ -1564,7 +1564,7 @@ function OptionButton({
   return (
     <button
       type="button"
-      className={`option-button min-h-12 rounded-2xl border px-4 py-3 text-center text-lg font-black sm:text-xl ${
+      className={`option-button rounded-2xl border text-center font-black ${
         isSelected
           ? "border-[var(--color-brand-yellow)] bg-[var(--color-brand-yellow)] text-black"
           : "border-[var(--color-line)] bg-[var(--color-panel)] text-white"
@@ -1590,7 +1590,7 @@ function RunningScoreboard({
   value: string;
 }) {
   return (
-    <section className="running-screen stage-screen relative mx-auto flex w-full max-w-6xl flex-col items-center justify-center overflow-hidden text-center">
+    <section className="running-shell relative mx-auto flex w-full flex-col items-center justify-center text-center">
       {media ? (
         <div className="absolute inset-0 z-0 overflow-hidden rounded-[2rem]">
           <MediaFill media={media} />
@@ -1599,7 +1599,7 @@ function RunningScoreboard({
       ) : null}
       {showMetric ? (
         <p
-          className={`running-score-text relative z-10 font-score running-value text-[8rem] font-bold leading-none tracking-normal sm:text-[13rem] md:text-[17rem] lg:text-[21rem] ${
+          className={`running-score-text relative z-10 font-score running-value font-bold leading-none tracking-normal ${
             isWarning ? "text-red-500" : "text-white"
           }`}
         >
@@ -1704,8 +1704,8 @@ function ResultView({
     session.challengeType === "time" ? COPY.finalRecord : COPY.record;
 
   return (
-    <section className="result-arena result-screen fixed inset-0 overflow-hidden text-white">
-      <div className="result-layout relative z-10 mx-auto flex h-full max-w-[96rem] flex-col">
+    <section className="result-arena result-shell fixed inset-0 text-white">
+      <div className="result-layout relative z-10 mx-auto grid h-full">
         <header className="flex shrink-0 items-center justify-between">
           <Image
             src={LOGO_SRC}
@@ -1713,21 +1713,21 @@ function ResultView({
             width={250}
             height={100}
             priority
-            className="result-logo h-auto w-48 sm:w-60"
+            className="result-logo h-auto"
           />
         </header>
 
         <div
-          className={`result-board mt-5 grid min-h-0 flex-1 items-stretch gap-8 rounded-[2rem] border border-white/15 bg-black/55 p-6 backdrop-blur-sm sm:px-8 sm:py-6 lg:px-9 lg:py-5 ${
+          className={`result-board grid min-h-0 items-stretch rounded-[2rem] border border-white/15 bg-black/55 backdrop-blur-sm ${
             rankingSnapshot
-              ? "lg:grid-cols-[minmax(0,1fr)_minmax(24rem,0.9fr)]"
+              ? "result-board--ranked"
               : "mx-auto w-full max-w-4xl grid-cols-1"
           }`}
         >
-          <div className="result-score-column min-h-0 border-white/10 lg:border-r lg:pr-9">
+          <div className="result-score-column min-h-0 border-white/10">
             <div className="result-score-heading flex flex-col items-center">
               <div className="result-kicker-wrap flex items-center justify-center">
-                <p className="font-display result-kicker text-3xl font-black italic text-white sm:text-4xl">
+                <p className="font-display result-kicker font-black italic text-white">
                   YOUR SCORE
                 </p>
               </div>
@@ -1739,13 +1739,13 @@ function ResultView({
             </div>
 
             <div className="result-score-main text-center">
-              <p className="font-score result-score-glow text-[clamp(6rem,14vw,12rem)] font-black italic leading-none tracking-normal">
-                <MetricText value={resultValue} unitClassName="text-[0.42em]" />
+              <p className="font-score result-score-glow font-black italic leading-none tracking-normal">
+                <MetricText value={resultValue} unitClassName="result-score-unit" />
               </p>
               {rankingSnapshot ? (
-                <p className="result-rank-pill mx-auto mt-5 inline-flex items-center gap-4 rounded-full border border-[var(--color-brand-yellow)] bg-black/50 px-8 py-3 text-2xl font-black text-white">
+                <p className="result-rank-pill mx-auto inline-flex items-center rounded-full border border-[var(--color-brand-yellow)] bg-black/50 font-black text-white">
                   <span>{COPY.currentRank}</span>
-                  <span className="text-4xl text-[var(--color-brand-yellow)]">
+                  <span className="result-rank-value text-[var(--color-brand-yellow)]">
                     <MetricText value={rankLabel} />
                   </span>
                 </p>
@@ -1768,14 +1768,14 @@ function ResultView({
 
           {rankingSnapshot && rankingSnapshot.topRecords.length > 0 ? (
             <aside className="result-ranking-column min-h-0">
-              <div className="result-ranking-heading flex items-center justify-center gap-4">
+              <div className="result-ranking-heading flex items-center justify-center">
                 <Crown
                   aria-hidden="true"
                   className="result-title-icon"
                   size={36}
                   strokeWidth={1.8}
                 />
-                <p className="font-display text-3xl font-black italic text-white sm:text-4xl">
+                <p className="font-display result-ranking-title font-black italic text-white">
                   {COPY.topFiveRanking}
                 </p>
               </div>
@@ -1790,8 +1790,8 @@ function ResultView({
           ) : null}
         </div>
 
-        <footer className="result-footer mt-4 flex shrink-0 items-center justify-center gap-10">
-          <p className="flex items-center gap-3 text-xl font-bold text-neutral-300">
+        <footer className="result-footer flex shrink-0 items-center justify-center">
+          <p className="flex items-center font-bold text-neutral-300">
             <Clock
               aria-hidden="true"
               className="text-neutral-300"
@@ -1810,7 +1810,7 @@ function ResultView({
           </p>
           <button
             type="button"
-            className="result-complete-button rounded-2xl border border-[var(--color-brand-yellow)] bg-[var(--color-brand-yellow)] px-20 py-4 text-4xl font-black text-black"
+            className="result-complete-button rounded-2xl border border-[var(--color-brand-yellow)] bg-[var(--color-brand-yellow)] font-black text-black"
             onClick={onRestart}
           >
             {COPY.complete}
