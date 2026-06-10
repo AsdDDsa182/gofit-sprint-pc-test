@@ -784,12 +784,12 @@ input {
 }
 
 .ready-warmup-content {
-  max-width: min(64rem, var(--app-content-width));
-  gap: clamp(2rem, min(4vw, 6dvh), 3.4rem);
+  max-width: min(54rem, calc(var(--app-content-width) - clamp(1rem, 3vw, 2rem)));
+  gap: clamp(1.2rem, min(2.8vw, 4dvh), 2.2rem);
   border: 1px solid rgb(255 255 255 / 0.13);
   border-radius: var(--radius-panel);
   background: #050505;
-  padding: clamp(2.25rem, min(4vw, 6dvh), 4rem);
+  padding: clamp(1.45rem, min(2.8vw, 4.4dvh), 2.75rem);
   box-shadow:
     inset 0 0 0 1px rgb(255 255 255 / 0.035),
     0 0 52px rgb(0 0 0 / 0.75);
@@ -820,8 +820,8 @@ input {
 .ready-warmup-icon {
   position: relative;
   display: grid;
-  width: clamp(9rem, min(17vw, 26dvh), 13rem);
-  height: clamp(9rem, min(17vw, 26dvh), 13rem);
+  width: clamp(7.6rem, min(15vw, 22dvh), 11rem);
+  height: clamp(7.6rem, min(15vw, 22dvh), 11rem);
   overflow: hidden;
   place-items: center;
   border-radius: 999px;
@@ -861,6 +861,8 @@ input {
 .ready-warmup-icon svg {
   position: relative;
   z-index: 1;
+  width: 58%;
+  height: 58%;
 }
 
 .ready-warmup-dots {
@@ -921,10 +923,13 @@ input {
 }
 
 .settings-shell {
-  width: min(64rem, var(--app-content-width));
-  height: var(--app-content-height);
+  width: min(70rem, var(--app-content-width));
+  height: min(
+    calc(var(--app-content-height) - clamp(2.5rem, min(5vw, 7dvh), 4rem)),
+    43rem
+  );
   min-height: 0;
-  grid-template-columns: clamp(9rem, 17vw, 12rem) minmax(0, 1fr);
+  grid-template-columns: clamp(11.5rem, 19vw, 13rem) minmax(0, 1fr);
   overflow: hidden;
 }
 
@@ -938,11 +943,11 @@ input {
 
 .settings-sidebar {
   gap: var(--space-3);
-  padding: var(--space-4);
+  padding: clamp(0.9rem, min(1.5vw, 2.2dvh), 1.25rem);
 }
 
 .settings-sidebar > img {
-  width: clamp(5rem, min(10vw, 15dvh), 7rem);
+  width: clamp(5.4rem, min(10vw, 13dvh), 7rem);
   margin-bottom: var(--space-2);
 }
 
@@ -958,12 +963,12 @@ input {
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  padding: var(--space-4);
+  padding: clamp(0.9rem, min(1.5vw, 2.2dvh), 1.25rem);
 }
 
 .settings-header {
-  margin-bottom: var(--space-3);
-  padding-bottom: var(--space-3);
+  margin-bottom: clamp(0.7rem, min(1.1vw, 1.7dvh), 0.9rem);
+  padding-bottom: clamp(0.7rem, min(1.1vw, 1.7dvh), 0.9rem);
 }
 
 .settings-title {
@@ -972,29 +977,35 @@ input {
 
 .settings-category-button,
 .option-button {
-  min-height: clamp(2.5rem, min(4.8vw, 6.8dvh), 3.25rem);
-  padding: clamp(0.55rem, min(1vw, 1.4dvh), 0.8rem) clamp(0.7rem, min(1.3vw, 1.8dvh), 1rem);
+  min-height: clamp(2.3rem, min(4.2vw, 5.8dvh), 2.9rem);
+  padding: clamp(0.5rem, min(0.9vw, 1.3dvh), 0.7rem) clamp(0.85rem, min(1.3vw, 1.8dvh), 1rem);
   border-radius: clamp(0.75rem, min(1.2vw, 1.8dvh), 1rem);
   font-size: var(--type-ui);
 }
 
+.settings-category-button {
+  white-space: nowrap;
+}
+
 .settings-media-panel {
-  grid-template-columns: minmax(0, 1.15fr) minmax(16rem, 0.85fr);
-  gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 0.68fr);
+  gap: clamp(0.9rem, min(1.5vw, 2.2dvh), 1.25rem);
 }
 
 .settings-media-preview {
+  flex: none;
+  height: clamp(16rem, min(31vw, 42dvh), 22rem);
   border-radius: var(--radius-panel);
 }
 
 .settings-media-preview-column h2 {
-  margin-bottom: var(--space-2);
-  font-size: clamp(1.25rem, min(2vw, 3.3dvh), 1.7rem);
+  margin-bottom: clamp(0.5rem, min(0.9vw, 1.3dvh), 0.75rem);
+  font-size: clamp(1.1rem, min(1.7vw, 2.8dvh), 1.45rem);
 }
 
 .settings-media-actions {
-  gap: var(--space-2);
-  margin-top: var(--space-3);
+  gap: clamp(0.55rem, min(0.9vw, 1.4dvh), 0.75rem);
+  margin-top: clamp(0.55rem, min(0.9vw, 1.4dvh), 0.75rem);
 }
 
 .settings-media-actions label,
@@ -1009,17 +1020,28 @@ input {
 
 .settings-media-info {
   overflow: auto;
-  padding: var(--space-3);
+  padding: clamp(0.75rem, min(1.1vw, 1.7dvh), 1rem);
   border-radius: var(--radius-panel);
   overscroll-behavior: contain;
 }
 
+.settings-media-info p {
+  font-size: clamp(0.82rem, min(1.1vw, 1.8dvh), 1rem);
+  line-height: 1.28;
+}
+
+.settings-media-info > p:nth-child(2),
+.settings-media-info .text-lg,
+.settings-media-info .text-xl {
+  font-size: clamp(0.95rem, min(1.35vw, 2.2dvh), 1.15rem);
+}
+
 .settings-media-info .my-4 {
-  margin-block: var(--space-3);
+  margin-block: clamp(0.65rem, min(1vw, 1.5dvh), 0.85rem);
 }
 
 .settings-media-info .mt-4 {
-  margin-top: var(--space-3);
+  margin-top: clamp(0.65rem, min(1vw, 1.5dvh), 0.85rem);
 }
 
 .settings-media-info ul {

@@ -86,7 +86,7 @@ const COPY = {
   closeSettings: "\uc124\uc815 \ub2eb\uae30",
   saveSettings: "\uc800\uc7a5\ud558\uae30",
   rankingResetWarning:
-    "\ucc4c\ub9b0\uc9c0\ub97c \ubcc0\uacbd\ud558\uba74 \uc804\uccb4 \ub7ad\ud0b9 \uae30\ub85d\uc774 \ucd08\uae30\ud654\ub429\ub2c8\ub2e4. \ubcc0\uacbd\ud558\uc2dc\uaca0\uc2b5\ub2c8\uae4c?",
+    "\ucc4c\ub9b0\uc9c0 \uc720\ud615, \uc2dc\uac04, \uac70\ub9ac \uae30\uc900\uc774 \ubc14\ub00c\uba74 \uc804\uccb4 \ub7ad\ud0b9 \uae30\ub85d\uc774 \ucd08\uae30\ud654\ub429\ub2c8\ub2e4. \ubcc0\uacbd\ud558\uc2dc\uaca0\uc2b5\ub2c8\uae4c?",
   rankingResetDetail:
     "\uae30\uc874 \uc21c\uc704\ub97c \uc720\uc9c0\ud558\ub824\uba74 \ucde8\uc18c\ub97c \uc120\ud0dd\ud558\uc138\uc694.",
   warmupTitle:
@@ -126,6 +126,23 @@ type RankingSnapshot = {
 
 type ReadySensorState = "checking" | "detected" | "ready";
 type SettingsCategory = "challenge" | "idle" | "challengeScreen";
+type PendingSettingsChange =
+  | {
+      kind: "type";
+      challengeType: ChallengeType;
+    }
+  | {
+      kind: "timePreset";
+      value: string;
+    }
+  | {
+      kind: "distancePreset";
+      value: string;
+    }
+  | {
+      kind: "save";
+      config: ChallengeConfig;
+    };
 
 type LocalMediaState = {
   fileName: string;
@@ -153,13 +170,18 @@ function getIntegerDigitCount(value: number, minimumDigits = 1) {
 
 function createDraftConfig(
   challengeType: ChallengeType,
-  draftTime: string,
-  draftDistance: string,
+  draftTimePreset: string,
+  draftDistancePreset: string,
+  customDraftTime: string,
+  customDraftDistance: string,
 ): ChallengeConfig {
   if (challengeType === "time") {
     return {
       challengeType: "time",
-      targetTime: toPositiveNumber(draftTime, DEFAULT_TARGET_TIME),
+      targetTime: toPositiveNumber(
+        customDraftTime.trim() || draftTimePreset,
+        DEFAULT_TARGET_TIME,
+      ),
       targetDistance: null,
     };
   }
@@ -167,8 +189,22 @@ function createDraftConfig(
   return {
     challengeType: "distance",
     targetTime: null,
-    targetDistance: toPositiveNumber(draftDistance, DEFAULT_TARGET_DISTANCE),
+    targetDistance: toPositiveNumber(
+      customDraftDistance.trim() || draftDistancePreset,
+      DEFAULT_TARGET_DISTANCE,
+    ),
   };
+}
+
+function hasRankingScopeChanged(
+  currentConfig: ChallengeConfig,
+  nextConfig: ChallengeConfig,
+) {
+  return (
+    currentConfig.challengeType !== nextConfig.challengeType ||
+    currentConfig.targetTime !== nextConfig.targetTime ||
+    currentConfig.targetDistance !== nextConfig.targetDistance
+  );
 }
 
 function formatFileSize(bytes: number) {
@@ -261,10 +297,14 @@ export default function Home() {
   const [draftType, setDraftType] = useState<ChallengeType>(
     DEFAULT_CONFIG.challengeType,
   );
-  const [draftTime, setDraftTime] = useState(String(DEFAULT_TARGET_TIME));
-  const [draftDistance, setDraftDistance] = useState(
+  const [draftTimePreset, setDraftTimePreset] = useState(
+    String(DEFAULT_TARGET_TIME),
+  );
+  const [draftDistancePreset, setDraftDistancePreset] = useState(
     String(DEFAULT_TARGET_DISTANCE),
   );
+  const [customDraftTime, setCustomDraftTime] = useState("");
+  const [customDraftDistance, setCustomDraftDistance] = useState("");
   const [settingsCategory, setSettingsCategory] =
     useState<SettingsCategory>("challenge");
   const [idleScreenMedia, setIdleScreenMedia] =
@@ -277,8 +317,10 @@ export default function Home() {
   const [isChallengeMediaEnabled, setIsChallengeMediaEnabled] =
     useState(true);
   const [hideMetricUntilWarning, setHideMetricUntilWarning] = useState(false);
-  const [pendingChallengeType, setPendingChallengeType] =
-    useState<ChallengeType | null>(null);
+  const [pendingSettingsChange, setPendingSettingsChange] =
+    useState<PendingSettingsChange | null>(null);
+  const [hasConfirmedRankingReset, setHasConfirmedRankingReset] =
+    useState(false);
   const [countdownValue, setCountdownValue] = useState(3);
   const [resultCountdown, setResultCountdown] = useState(
     RESULT_AUTO_RETURN_SECONDS,
@@ -318,25 +360,43 @@ export default function Home() {
 
   function syncDraftFromConfig(nextConfig = config) {
     setDraftType(nextConfig.challengeType);
-    setDraftTime(String(nextConfig.targetTime ?? DEFAULT_TARGET_TIME));
-    setDraftDistance(
+    setDraftTimePreset(String(nextConfig.targetTime ?? DEFAULT_TARGET_TIME));
+    setDraftDistancePreset(
       String(nextConfig.targetDistance ?? DEFAULT_TARGET_DISTANCE),
     );
+    setCustomDraftTime("");
+    setCustomDraftDistance("");
   }
 
   function openSettings() {
     syncDraftFromConfig();
-    setPendingChallengeType(null);
+    setPendingSettingsChange(null);
+    setHasConfirmedRankingReset(false);
     setIsSettingsOpen(true);
   }
 
   function saveSettings() {
-    const nextConfig = createDraftConfig(draftType, draftTime, draftDistance);
+    const nextConfig = createDraftConfig(
+      draftType,
+      draftTimePreset,
+      draftDistancePreset,
+      customDraftTime,
+      customDraftDistance,
+    );
+
+    if (
+      hasRankingScopeChanged(config, nextConfig) &&
+      !hasConfirmedRankingReset
+    ) {
+      setPendingSettingsChange({ kind: "save", config: nextConfig });
+      return;
+    }
 
     setConfig(nextConfig);
     syncDraftFromConfig(nextConfig);
     setRankingSnapshot(null);
     setIsSettingsOpen(false);
+    setHasConfirmedRankingReset(false);
   }
 
   function requestDraftTypeChange(nextType: ChallengeType) {
@@ -344,26 +404,103 @@ export default function Home() {
       return;
     }
 
-    setPendingChallengeType(nextType);
+    if (hasConfirmedRankingReset) {
+      setDraftType(nextType);
+      setCustomDraftTime("");
+      setCustomDraftDistance("");
+      return;
+    }
+
+    setPendingSettingsChange({ kind: "type", challengeType: nextType });
   }
 
-  function confirmDraftTypeChange() {
-    if (!pendingChallengeType) {
+  function requestDraftTimePresetChange(value: string) {
+    if (value === draftTimePreset && customDraftTime.trim() === "") {
+      return;
+    }
+
+    if (
+      hasRankingScopeChanged(config, {
+        challengeType: "time",
+        targetTime: toPositiveNumber(value, DEFAULT_TARGET_TIME),
+        targetDistance: null,
+      }) &&
+      !hasConfirmedRankingReset
+    ) {
+      setPendingSettingsChange({ kind: "timePreset", value });
+      return;
+    }
+
+    setDraftTimePreset(value);
+    setCustomDraftTime("");
+  }
+
+  function requestDraftDistancePresetChange(value: string) {
+    if (value === draftDistancePreset && customDraftDistance.trim() === "") {
+      return;
+    }
+
+    if (
+      hasRankingScopeChanged(config, {
+        challengeType: "distance",
+        targetTime: null,
+        targetDistance: toPositiveNumber(value, DEFAULT_TARGET_DISTANCE),
+      }) &&
+      !hasConfirmedRankingReset
+    ) {
+      setPendingSettingsChange({ kind: "distancePreset", value });
+      return;
+    }
+
+    setDraftDistancePreset(value);
+    setCustomDraftDistance("");
+  }
+
+  function confirmSettingsChange() {
+    if (!pendingSettingsChange) {
       return;
     }
 
     writeRankingRecords([]);
     setRankingSnapshot(null);
-    setDraftType(pendingChallengeType);
-    setPendingChallengeType(null);
+    setHasConfirmedRankingReset(true);
+
+    if (pendingSettingsChange.kind === "type") {
+      setDraftType(pendingSettingsChange.challengeType);
+      setCustomDraftTime("");
+      setCustomDraftDistance("");
+      setPendingSettingsChange(null);
+      return;
+    }
+
+    if (pendingSettingsChange.kind === "timePreset") {
+      setDraftTimePreset(pendingSettingsChange.value);
+      setCustomDraftTime("");
+      setPendingSettingsChange(null);
+      return;
+    }
+
+    if (pendingSettingsChange.kind === "distancePreset") {
+      setDraftDistancePreset(pendingSettingsChange.value);
+      setCustomDraftDistance("");
+      setPendingSettingsChange(null);
+      return;
+    }
+
+    setConfig(pendingSettingsChange.config);
+    syncDraftFromConfig(pendingSettingsChange.config);
+    setPendingSettingsChange(null);
+    setIsSettingsOpen(false);
+    setHasConfirmedRankingReset(false);
   }
 
-  function cancelDraftTypeChange() {
-    setPendingChallengeType(null);
+  function cancelSettingsChange() {
+    setPendingSettingsChange(null);
   }
 
   function closeSettings() {
-    setPendingChallengeType(null);
+    setPendingSettingsChange(null);
+    setHasConfirmedRankingReset(false);
     syncDraftFromConfig();
     setIsSettingsOpen(false);
   }
@@ -734,16 +871,20 @@ export default function Home() {
 
       {isSetup && isSettingsOpen ? (
         <SettingsView
-          draftDistance={draftDistance}
-          draftTime={draftTime}
+          customDraftDistance={customDraftDistance}
+          customDraftTime={customDraftTime}
+          draftDistancePreset={draftDistancePreset}
+          draftTimePreset={draftTimePreset}
           draftType={draftType}
           idleScreenMedia={idleScreenMedia}
           isChallengeMediaEnabled={isChallengeMediaEnabled}
           isIdleScreenEnabled={isIdleScreenEnabled}
           challengeScreenMedia={challengeScreenMedia}
           hideMetricUntilWarning={hideMetricUntilWarning}
-          onDraftDistanceChange={setDraftDistance}
-          onDraftTimeChange={setDraftTime}
+          onCustomDraftDistanceChange={setCustomDraftDistance}
+          onCustomDraftTimeChange={setCustomDraftTime}
+          onDraftDistancePresetChange={requestDraftDistancePresetChange}
+          onDraftTimePresetChange={requestDraftTimePresetChange}
           onDraftTypeChange={requestDraftTypeChange}
           onChallengeMediaChange={handleChallengeScreenMediaChange}
           onChallengeMediaRemove={removeChallengeScreenMedia}
@@ -752,13 +893,13 @@ export default function Home() {
           onIdleMediaChange={handleIdleScreenMediaChange}
           onIdleMediaRemove={removeIdleScreenMedia}
           onIdleScreenToggle={setIsIdleScreenEnabled}
-          onCancelChallengeTypeChange={cancelDraftTypeChange}
+          onCancelSettingsChange={cancelSettingsChange}
           onCategoryChange={setSettingsCategory}
           onClose={closeSettings}
-          onConfirmChallengeTypeChange={confirmDraftTypeChange}
+          onConfirmSettingsChange={confirmSettingsChange}
           onSave={saveSettings}
           activeCategory={settingsCategory}
-          pendingChallengeType={pendingChallengeType}
+          pendingSettingsChange={pendingSettingsChange}
         />
       ) : null}
 
@@ -1063,8 +1204,10 @@ function FinishView() {
 function SettingsView({
   activeCategory,
   challengeScreenMedia,
-  draftDistance,
-  draftTime,
+  customDraftDistance,
+  customDraftTime,
+  draftDistancePreset,
+  draftTimePreset,
   draftType,
   hideMetricUntilWarning,
   idleScreenMedia,
@@ -1073,24 +1216,28 @@ function SettingsView({
   onChallengeMediaChange,
   onChallengeMediaRemove,
   onChallengeMediaToggle,
-  onCancelChallengeTypeChange,
+  onCancelSettingsChange,
   onCategoryChange,
   onClose,
-  onConfirmChallengeTypeChange,
-  onDraftDistanceChange,
-  onDraftTimeChange,
+  onConfirmSettingsChange,
+  onCustomDraftDistanceChange,
+  onCustomDraftTimeChange,
+  onDraftDistancePresetChange,
+  onDraftTimePresetChange,
   onDraftTypeChange,
   onHideMetricUntilWarningToggle,
   onIdleMediaChange,
   onIdleMediaRemove,
   onIdleScreenToggle,
   onSave,
-  pendingChallengeType,
+  pendingSettingsChange,
 }: {
   activeCategory: SettingsCategory;
   challengeScreenMedia: LocalMediaState | null;
-  draftDistance: string;
-  draftTime: string;
+  customDraftDistance: string;
+  customDraftTime: string;
+  draftDistancePreset: string;
+  draftTimePreset: string;
   draftType: ChallengeType;
   hideMetricUntilWarning: boolean;
   idleScreenMedia: LocalMediaState | null;
@@ -1099,19 +1246,21 @@ function SettingsView({
   onChallengeMediaChange: (event: ChangeEvent<HTMLInputElement>) => void;
   onChallengeMediaRemove: () => void;
   onChallengeMediaToggle: (value: boolean) => void;
-  onCancelChallengeTypeChange: () => void;
+  onCancelSettingsChange: () => void;
   onCategoryChange: (category: SettingsCategory) => void;
   onClose: () => void;
-  onConfirmChallengeTypeChange: () => void;
-  onDraftDistanceChange: (value: string) => void;
-  onDraftTimeChange: (value: string) => void;
+  onConfirmSettingsChange: () => void;
+  onCustomDraftDistanceChange: (value: string) => void;
+  onCustomDraftTimeChange: (value: string) => void;
+  onDraftDistancePresetChange: (value: string) => void;
+  onDraftTimePresetChange: (value: string) => void;
   onDraftTypeChange: (value: ChallengeType) => void;
   onHideMetricUntilWarningToggle: (value: boolean) => void;
   onIdleMediaChange: (event: ChangeEvent<HTMLInputElement>) => void;
   onIdleMediaRemove: () => void;
   onIdleScreenToggle: (value: boolean) => void;
   onSave: () => void;
-  pendingChallengeType: ChallengeType | null;
+  pendingSettingsChange: PendingSettingsChange | null;
 }) {
   return (
     <section
@@ -1131,7 +1280,7 @@ function SettingsView({
           X
         </button>
 
-        {pendingChallengeType ? (
+        {pendingSettingsChange ? (
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-[var(--color-bg)] px-8">
             <div className="w-full max-w-xl rounded-[2rem] border border-[var(--color-brand-yellow)] bg-[var(--color-panel)] p-8 text-center">
               <p className="text-4xl font-black">{COPY.rankingReset}</p>
@@ -1145,14 +1294,14 @@ function SettingsView({
                 <button
                   type="button"
                   className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel-muted)] px-6 py-4 text-2xl font-black text-white"
-                  onClick={onCancelChallengeTypeChange}
+                  onClick={onCancelSettingsChange}
                 >
                   {COPY.cancel}
                 </button>
                 <button
                   type="button"
                   className="rounded-2xl border border-[var(--color-brand-yellow)] bg-[var(--color-brand-yellow)] px-6 py-4 text-2xl font-black text-black"
-                  onClick={onConfirmChallengeTypeChange}
+                  onClick={onConfirmSettingsChange}
                 >
                   {COPY.change}
                 </button>
@@ -1240,8 +1389,13 @@ function SettingsView({
                     {DISTANCE_OPTIONS.map((option) => (
                       <OptionButton
                         key={option}
-                        isSelected={draftDistance === String(option)}
-                        onClick={() => onDraftDistanceChange(String(option))}
+                        isSelected={
+                          customDraftDistance.trim() === "" &&
+                          draftDistancePreset === String(option)
+                        }
+                        onClick={() =>
+                          onDraftDistancePresetChange(String(option))
+                        }
                       >
                         {option}m
                       </OptionButton>
@@ -1251,9 +1405,9 @@ function SettingsView({
                     aria-label={COPY.customDistance}
                     className="mt-3 w-full rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel)] px-5 py-3 text-xl font-black text-white outline-none placeholder:text-neutral-600 focus:border-[var(--color-brand-yellow)]"
                     inputMode="numeric"
-                    value={draftDistance}
+                    value={customDraftDistance}
                     onChange={(event) =>
-                      onDraftDistanceChange(event.target.value)
+                      onCustomDraftDistanceChange(event.target.value)
                     }
                     placeholder={COPY.customInput}
                   />
@@ -1267,8 +1421,11 @@ function SettingsView({
                     {TIME_OPTIONS.map((option) => (
                       <OptionButton
                         key={option}
-                        isSelected={draftTime === String(option)}
-                        onClick={() => onDraftTimeChange(String(option))}
+                        isSelected={
+                          customDraftTime.trim() === "" &&
+                          draftTimePreset === String(option)
+                        }
+                        onClick={() => onDraftTimePresetChange(String(option))}
                       >
                         {option}
                         {SECOND_SUFFIX}
@@ -1279,8 +1436,10 @@ function SettingsView({
                     aria-label={COPY.customTime}
                     className="mt-3 w-full rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel)] px-5 py-3 text-xl font-black text-white outline-none placeholder:text-neutral-600 focus:border-[var(--color-brand-yellow)]"
                     inputMode="decimal"
-                    value={draftTime}
-                    onChange={(event) => onDraftTimeChange(event.target.value)}
+                    value={customDraftTime}
+                    onChange={(event) =>
+                      onCustomDraftTimeChange(event.target.value)
+                    }
                     placeholder={COPY.customInput}
                   />
                 </div>
