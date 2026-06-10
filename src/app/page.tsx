@@ -6,7 +6,6 @@ import {
   useState,
   type CSSProperties,
   type ChangeEvent,
-  type FormEvent,
 } from "react";
 import Image from "next/image";
 import { Clock, Crown, Flag, Settings, SportShoe, Timer, X } from "lucide-react";
@@ -101,7 +100,7 @@ const SECOND_SUFFIX = "\ucd08";
 const DEFAULT_TARGET_TIME = 30;
 const DEFAULT_TARGET_DISTANCE = 100;
 const RESULT_AUTO_RETURN_SECONDS = 20;
-const RESULT_AUTO_RETURN_ENABLED = false;
+const RESULT_AUTO_RETURN_ENABLED = true;
 const RANKING_STORAGE_KEY = "gofit-sprint.records.v1";
 const RANKING_LIMIT = 10;
 const VISIBLE_RANKING_LIMIT = 5;
@@ -348,9 +347,7 @@ export default function Home() {
     stage === "go" ||
     stage === "running";
 
-  function startChallenge(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
+  function startChallenge() {
     if (!canStart) {
       return;
     }
@@ -955,7 +952,7 @@ export default function Home() {
           <section className="home-shell mx-auto flex w-full flex-col items-center justify-center text-center">
             <form
               className="home-form grid w-full items-center justify-items-center"
-              onSubmit={startChallenge}
+              onSubmit={(event) => event.preventDefault()}
             >
               <div className="home-kicker flex w-full max-w-xl items-center justify-center gap-5 self-end">
                 <span className="h-px flex-1 bg-[var(--color-brand-yellow)]" />
@@ -986,9 +983,10 @@ export default function Home() {
                 />
 
                 <button
-                  type="submit"
+                  type="button"
                   disabled={!canStart}
                   className="home-start-button relative flex w-full items-center justify-center rounded-3xl border border-[var(--color-brand-yellow)] bg-[var(--color-brand-yellow)] text-4xl font-black text-black disabled:border-[var(--color-line)] disabled:bg-[var(--color-panel-muted)] disabled:text-neutral-600"
+                  onClick={startChallenge}
                 >
                   <span>{COPY.start}</span>
                 </button>
