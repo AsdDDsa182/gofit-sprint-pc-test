@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Next.js
+.next/
+out/
+
+# Logs
+*.log
+
+# Environment
+.env*
+
+# System files
+.DS_Store
+Thumbs.db
