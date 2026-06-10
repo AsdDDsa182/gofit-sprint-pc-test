@@ -545,18 +545,19 @@ textarea {
   background: var(--color-bg);
   color: #f7f7f4;
   isolation: isolate;
+  contain: layout paint;
 }
 
 .finish-track-bed {
-  position: fixed;
-  inset: -12%;
+  position: absolute;
+  inset: 0;
   z-index: -1;
   pointer-events: none;
   background: var(--color-bg);
 }
 
 .finish-broadcast-stinger {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 10;
   overflow: hidden;
@@ -565,15 +566,16 @@ textarea {
 }
 
 .finish-opening-swipe {
-  position: fixed;
-  top: -36vh;
-  left: -48vw;
+  position: absolute;
+  top: -12dvh;
+  left: -18vw;
   z-index: 40;
-  width: 204vw;
-  height: 184vh;
+  width: 136vw;
+  height: 124dvh;
   pointer-events: none;
   clip-path: polygon(8% 0, 100% 0, 92% 100%, 0 100%);
   rotate: -10deg;
+  backface-visibility: hidden;
   will-change: transform, opacity;
   animation: finish-opening-swipe 0.4s 0.02s cubic-bezier(0.08, 0.82, 0.12, 1) both;
   background: linear-gradient(
@@ -594,12 +596,12 @@ textarea {
 }
 
 .finish-opening-kicker {
-  position: fixed;
-  top: -34vh;
-  left: -36vw;
+  position: absolute;
+  top: -10dvh;
+  left: -10vw;
   z-index: 41;
-  width: 132vw;
-  height: 178vh;
+  width: 112vw;
+  height: 120dvh;
   pointer-events: none;
   background: linear-gradient(
     104deg,
@@ -611,6 +613,7 @@ textarea {
   );
   clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);
   rotate: -10deg;
+  backface-visibility: hidden;
   will-change: transform, opacity;
   animation: finish-opening-kicker 0.2s 0.1s cubic-bezier(0.08, 0.82, 0.12, 1) both;
 }
@@ -664,16 +667,17 @@ textarea {
 }
 
 .finish-title-assembly {
-  position: fixed;
+  position: absolute;
   top: 50%;
   left: 50%;
   z-index: 3;
-  width: min(118vw, 1500px);
-  height: clamp(8.5rem, min(18vw, 28dvh), 14.5rem);
+  width: min(104vw, 1260px);
+  height: clamp(7.2rem, min(15vw, 23dvh), 12rem);
   opacity: 0;
   transform: translate(-50%, -50%) skewX(-11deg) scaleX(0.22);
   transform-origin: center;
   animation: finish-assembly-pass 0.82s 0.3s cubic-bezier(0.08, 0.86, 0.12, 1) both;
+  backface-visibility: hidden;
   will-change: transform, opacity;
 }
 
@@ -699,8 +703,8 @@ textarea {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: min(76vw, 980px);
-  height: clamp(5.1rem, min(10.5vw, 16dvh), 8.5rem);
+  width: min(72vw, 860px);
+  height: clamp(4.6rem, min(9vw, 14dvh), 7.25rem);
   background:
     linear-gradient(90deg, rgb(255 210 0 / 0.14), rgb(255 255 255 / 0.08), rgb(255 210 0 / 0.1)),
     #070707;
@@ -713,8 +717,8 @@ textarea {
 .finish-accent-block {
   position: absolute;
   top: 50%;
-  width: min(12vw, 150px);
-  height: clamp(2.6rem, min(6vw, 9.5dvh), 4.75rem);
+  width: min(10vw, 118px);
+  height: clamp(2.2rem, min(5vw, 8dvh), 3.9rem);
   background: var(--color-brand-yellow);
   clip-path: polygon(12% 0, 100% 0, 88% 100%, 0 100%);
 }
@@ -735,8 +739,8 @@ textarea {
   position: absolute;
   left: 50%;
   z-index: 4;
-  width: 130vw;
-  height: 10vh;
+  width: 112vw;
+  height: 8dvh;
   opacity: 0;
   background: var(--color-brand-yellow);
   clip-path: polygon(4% 0, 100% 0, 96% 100%, 0 100%);
@@ -750,13 +754,13 @@ textarea {
 
 .finish-exit-bottom {
   bottom: 25%;
-  height: 7vh;
+  height: 5.8dvh;
   background: #f7f7f4;
   animation-delay: 0.86s;
 }
 
 .finish-lockup {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 20;
   display: grid;
@@ -766,8 +770,8 @@ textarea {
 
 .finish-mask {
   display: grid;
-  width: min(88vw, 1060px);
-  height: clamp(7rem, min(16vw, 26dvh), 13rem);
+  width: min(82vw, 980px);
+  height: clamp(6.4rem, min(14vw, 22dvh), 11.5rem);
   place-items: center;
   overflow: hidden;
   clip-path: inset(0 100% 0 0);
@@ -778,7 +782,7 @@ textarea {
   margin: 0;
   color: #f7f7f4;
   font-family: var(--font-display);
-  font-size: clamp(4.25rem, min(13vw, 22dvh), 12rem);
+  font-size: clamp(4.25rem, min(12vw, 20dvh), 10.5rem);
   font-weight: 900;
   line-height: 0.86;
   letter-spacing: 0;
@@ -1451,30 +1455,30 @@ textarea {
 @keyframes finish-opening-swipe {
   0% {
     opacity: 1;
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
   }
   68% {
     opacity: 1;
-    transform: translateX(88vw);
+    transform: translate3d(74vw, 0, 0);
   }
   100% {
     opacity: 0;
-    transform: translateX(132vw);
+    transform: translate3d(110vw, 0, 0);
   }
 }
 
 @keyframes finish-opening-kicker {
   0% {
     opacity: 0;
-    transform: translateX(-74vw);
+    transform: translate3d(-58vw, 0, 0);
   }
   42% {
     opacity: 0.9;
-    transform: translateX(10vw);
+    transform: translate3d(8vw, 0, 0);
   }
   100% {
     opacity: 0;
-    transform: translateX(126vw);
+    transform: translate3d(96vw, 0, 0);
   }
 }
 
@@ -1520,7 +1524,7 @@ textarea {
 @keyframes finish-assembly-pass {
   0% {
     opacity: 0;
-    transform: translate(-50%, -50%) skewX(-11deg) scaleX(0.22);
+    transform: translate3d(-50%, -50%, 0) skewX(-11deg) scaleX(0.22);
   }
   18%,
   66% {
@@ -1528,18 +1532,18 @@ textarea {
   }
   38%,
   70% {
-    transform: translate(-50%, -50%) skewX(-11deg) scaleX(1);
+    transform: translate3d(-50%, -50%, 0) skewX(-11deg) scaleX(1);
   }
   100% {
     opacity: 0;
-    transform: translate(72vw, -50%) skewX(-11deg) scaleX(1);
+    transform: translate3d(60vw, -50%, 0) skewX(-11deg) scaleX(1);
   }
 }
 
 @keyframes finish-plate-pass {
   0% {
     opacity: 0;
-    transform: translate(-50%, -50%) scaleX(0.12);
+    transform: translate3d(-50%, -50%, 0) scaleX(0.12);
   }
   20%,
   66% {
@@ -1547,18 +1551,18 @@ textarea {
   }
   36%,
   70% {
-    transform: translate(-50%, -50%) scaleX(1);
+    transform: translate3d(-50%, -50%, 0) scaleX(1);
   }
   100% {
     opacity: 0;
-    transform: translate(52vw, -50%) scaleX(1);
+    transform: translate3d(44vw, -50%, 0) scaleX(1);
   }
 }
 
 @keyframes finish-accent-left {
   0% {
     opacity: 0;
-    transform: translate(-42vw, -50%);
+    transform: translate3d(-32vw, -50%, 0);
   }
   28%,
   68% {
@@ -1566,18 +1570,18 @@ textarea {
   }
   44%,
   70% {
-    transform: translateY(-50%);
+    transform: translate3d(0, -50%, 0);
   }
   100% {
     opacity: 0;
-    transform: translate(38vw, -50%);
+    transform: translate3d(30vw, -50%, 0);
   }
 }
 
 @keyframes finish-accent-right {
   0% {
     opacity: 0;
-    transform: translate(42vw, -50%);
+    transform: translate3d(32vw, -50%, 0);
   }
   28%,
   68% {
@@ -1585,18 +1589,18 @@ textarea {
   }
   44%,
   70% {
-    transform: translateY(-50%);
+    transform: translate3d(0, -50%, 0);
   }
   100% {
     opacity: 0;
-    transform: translate(-38vw, -50%);
+    transform: translate3d(-30vw, -50%, 0);
   }
 }
 
 @keyframes finish-exit-sweep {
   0% {
     opacity: 0;
-    transform: translateX(-50%) skewX(-11deg) scaleX(0);
+    transform: translate3d(-50%, 0, 0) skewX(-11deg) scaleX(0);
   }
   30%,
   62% {
@@ -1604,7 +1608,7 @@ textarea {
   }
   100% {
     opacity: 0;
-    transform: translateX(-50%) skewX(-11deg) scaleX(1);
+    transform: translate3d(-50%, 0, 0) skewX(-11deg) scaleX(1);
   }
 }
 
@@ -1620,28 +1624,28 @@ textarea {
 
 @keyframes finish-slide {
   0% {
-    transform: translateX(-14vw) skewX(-9deg);
+    transform: translate3d(-10vw, 0, 0) skewX(-9deg);
   }
   42%,
   100% {
-    transform: translateX(0) skewX(-9deg);
+    transform: translate3d(0, 0, 0) skewX(-9deg);
   }
 }
 
 @media (max-width: 640px) {
   .finish-title-assembly {
-    width: 136vw;
-    height: clamp(6.5rem, min(24vw, 20dvh), 8rem);
+    width: 108vw;
+    height: clamp(6rem, min(21vw, 18dvh), 7.5rem);
   }
 
   .finish-plate {
-    width: 92vw;
-    height: clamp(4.25rem, min(14vw, 12dvh), 5rem);
+    width: 84vw;
+    height: clamp(4rem, min(13vw, 11dvh), 4.75rem);
   }
 
   .finish-mask {
-    width: 94vw;
-    height: clamp(5.8rem, min(20vw, 17dvh), 7rem);
+    width: 88vw;
+    height: clamp(5.6rem, min(18vw, 15dvh), 6.75rem);
   }
 
   .finish-title {
