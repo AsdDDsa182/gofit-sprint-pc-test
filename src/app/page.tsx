@@ -31,6 +31,13 @@ import {
 
 const COPY = {
   settings: "\uc124\uc815",
+  currentRanking: "\ud604\uc7ac \ub7ad\ud0b9\ubcf4\uae30",
+  closeRanking: "\ub7ad\ud0b9 \ub2eb\uae30",
+  currentRankingTitle: "CURRENT RANKING",
+  rankingScope: "\ud604\uc7ac \ucc4c\ub9b0\uc9c0 \uae30\uc900",
+  rankingEmptyTitle: "\uc544\uc9c1 \ub7ad\ud0b9 \uae30\ub85d\uc774 \uc5c6\uc2b5\ub2c8\ub2e4",
+  rankingEmptyDescription:
+    "\ucc4c\ub9b0\uc9c0\ub97c \uc644\ub8cc\ud558\uba74 \uc774 \ud654\uba74\uc5d0 \uc21c\uc704\uac00 \ud45c\uc2dc\ub429\ub2c8\ub2e4.",
   nickname: "\ub2c9\ub124\uc784",
   start: "\uc900\ube44\ud558\uae30",
   namePlaceholder: "\ucc38\uac00\uc790\uba85\uc744 \uc785\ub825\ud574\uc8fc\uc138\uc694",
@@ -102,8 +109,9 @@ const DEFAULT_TARGET_TIME = 30;
 const DEFAULT_TARGET_DISTANCE = 100;
 const RESULT_AUTO_RETURN_SECONDS = 20;
 const RANKING_STORAGE_KEY = "gofit-sprint.records.v1";
-const RANKING_LIMIT = 20;
+const RANKING_STORAGE_LIMIT = 200;
 const VISIBLE_RANKING_LIMIT = 20;
+const CURRENT_RANKING_LIMIT = 200;
 const RANKING_ROW_ANIMATION_LIMIT = 8;
 const IDLE_SCREEN_TIMEOUT_MS = 30000;
 const SENSOR_DETECTED_CONFIRMATION_MS = 2000;
@@ -291,7 +299,7 @@ function saveChallengeRecord(session: MachineSession): RankingSnapshot {
   writeRankingRecords(
     [
       ...recordsFromOtherChallenges,
-      ...rankedRecords.slice(0, RANKING_LIMIT).map(toStoredRecord),
+      ...rankedRecords.slice(0, RANKING_STORAGE_LIMIT).map(toStoredRecord),
     ],
   );
 
@@ -308,6 +316,7 @@ export default function Home() {
   const [config, setConfig] = useState<ChallengeConfig>(DEFAULT_CONFIG);
   const [session, setSession] = useState<MachineSession | null>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isCurrentRankingOpen, setIsCurrentRankingOpen] = useState(false);
   const [draftType, setDraftType] = useState<ChallengeType>(
     DEFAULT_CONFIG.challengeType,
   );
@@ -356,6 +365,12 @@ export default function Home() {
     stage === "countdown" ||
     stage === "go" ||
     stage === "running";
+  const currentRankingRecords = isCurrentRankingOpen
+    ? rankChallengeRecords(readRankingRecords(), config).slice(
+        0,
+        CURRENT_RANKING_LIMIT,
+      )
+    : [];
 
   function startChallenge() {
     if (!canStart) {
@@ -363,6 +378,7 @@ export default function Home() {
     }
 
     setIsSettingsOpen(false);
+    setIsCurrentRankingOpen(false);
     setRankingSnapshot(null);
     setReadySensorState("checking");
     hasSavedResultRef.current = false;
@@ -384,6 +400,7 @@ export default function Home() {
     syncDraftFromConfig();
     setPendingSettingsChange(null);
     setHasConfirmedRankingReset(false);
+    setIsCurrentRankingOpen(false);
     setIsSettingsOpen(true);
   }
 
@@ -629,6 +646,7 @@ export default function Home() {
     setResultCountdown(RESULT_AUTO_RETURN_SECONDS);
     setRankingSnapshot(null);
     setReadySensorState("checking");
+    setIsCurrentRankingOpen(false);
     hasSavedResultRef.current = false;
   }
 
@@ -654,7 +672,10 @@ export default function Home() {
 
   useEffect(() => {
     const canShowIdleScreen =
-      stage === "setup" && !isSettingsOpen && isIdleScreenEnabled;
+      stage === "setup" &&
+      !isSettingsOpen &&
+      !isCurrentRankingOpen &&
+      isIdleScreenEnabled;
     let idleTimer: number | null = null;
 
     if (!canShowIdleScreen) {
@@ -685,7 +706,7 @@ export default function Home() {
       window.removeEventListener("pointerdown", resetIdleTimer);
       window.removeEventListener("keydown", resetIdleTimer);
     };
-  }, [stage, isSettingsOpen, isIdleScreenEnabled]);
+  }, [stage, isSettingsOpen, isCurrentRankingOpen, isIdleScreenEnabled]);
 
   useEffect(() => {
     if (stage !== "ready") {
@@ -943,17 +964,38 @@ export default function Home() {
         />
       ) : null}
 
-      {isSetup && !isSettingsOpen ? (
+      {isSetup && isCurrentRankingOpen ? (
+        <CurrentRankingView
+          config={config}
+          records={currentRankingRecords}
+          onClose={() => setIsCurrentRankingOpen(false)}
+        />
+      ) : null}
+
+      {isSetup && !isSettingsOpen && !isCurrentRankingOpen ? (
         <>
-          <button
-            type="button"
-            aria-label={COPY.settings}
-            title={COPY.settings}
-            className="settings-button fixed z-10 flex items-center justify-center rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel)] text-white disabled:text-neutral-600"
-            onClick={openSettings}
-          >
-            <Settings aria-hidden="true" size={24} strokeWidth={2.2} />
-          </button>
+          <div className="setup-actions fixed z-10 flex items-center">
+            <button
+              type="button"
+              className="current-ranking-button flex items-center justify-center rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel)] font-bold text-white"
+              onClick={() => {
+                setIsIdleScreenVisible(false);
+                setIsCurrentRankingOpen(true);
+              }}
+            >
+              <Crown aria-hidden="true" className="shrink-0 text-[var(--color-brand-yellow)]" />
+              <span>{COPY.currentRanking}</span>
+            </button>
+            <button
+              type="button"
+              aria-label={COPY.settings}
+              title={COPY.settings}
+              className="settings-button flex items-center justify-center rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel)] text-white disabled:text-neutral-600"
+              onClick={openSettings}
+            >
+              <Settings aria-hidden="true" size={24} strokeWidth={2.2} />
+            </button>
+          </div>
 
           <section className="home-shell mx-auto flex w-full flex-col items-center justify-center text-center">
             <form
@@ -1891,6 +1933,125 @@ function StableRunningMetricText({
       </span>
       <span className="sr-only">{value}</span>
     </span>
+  );
+}
+
+function formatChallengeConfigLabel(config: ChallengeConfig) {
+  return config.challengeType === "time"
+    ? `${formatSeconds(config.targetTime, 0)} ${COPY.timeChallenge}`
+    : `${formatMeters(config.targetDistance)} ${COPY.distanceChallenge}`;
+}
+
+function CurrentRankingView({
+  config,
+  records,
+  onClose,
+}: {
+  config: ChallengeConfig;
+  records: RankedChallengeRecord[];
+  onClose: () => void;
+}) {
+  return (
+    <section className="current-ranking-overlay fixed inset-0 z-30 text-white">
+      <div className="current-ranking-shell mx-auto grid min-h-0 rounded-[2rem] border border-white/15">
+        <header className="current-ranking-header flex min-w-0 items-center justify-between">
+          <Image
+            src={LOGO_SRC}
+            alt={LOGO_ALT}
+            width={150}
+            height={60}
+            priority
+            draggable={false}
+            className="current-ranking-logo h-auto object-contain"
+          />
+          <button
+            type="button"
+            aria-label={COPY.closeRanking}
+            title={COPY.closeRanking}
+            className="current-ranking-close flex items-center justify-center rounded-full border border-white/15 bg-black/45 text-white"
+            onClick={onClose}
+          >
+            <X aria-hidden="true" strokeWidth={2.4} />
+          </button>
+        </header>
+
+        <div className="current-ranking-title-row grid min-w-0 items-end">
+          <div className="min-w-0">
+            <p className="font-display current-ranking-eyebrow font-black text-[var(--color-brand-yellow)]">
+              TOP {CURRENT_RANKING_LIMIT}
+            </p>
+            <h2 className="font-display current-ranking-title font-black italic text-white">
+              {COPY.currentRankingTitle}
+            </h2>
+          </div>
+          <p className="current-ranking-scope min-w-0 text-neutral-300">
+            <span>{COPY.rankingScope}</span>
+            <strong className="ml-3 text-white">
+              {formatChallengeConfigLabel(config)}
+            </strong>
+          </p>
+        </div>
+
+        {records.length > 0 ? (
+          <ol className="current-ranking-list grid min-h-0 overflow-y-auto">
+            {records.map((record, index) => (
+              <CurrentRankingListRow
+                key={`${record.createdAt}-${record.participant}`}
+                index={index}
+                record={record}
+              />
+            ))}
+          </ol>
+        ) : (
+          <div className="current-ranking-empty grid place-items-center text-center">
+            <div>
+              <p className="current-ranking-empty-title font-black text-white">
+                {COPY.rankingEmptyTitle}
+              </p>
+              <p className="current-ranking-empty-description mt-3 text-neutral-400">
+                {COPY.rankingEmptyDescription}
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function CurrentRankingListRow({
+  index,
+  record,
+}: {
+  index: number;
+  record: RankedChallengeRecord;
+}) {
+  const rankTheme =
+    record.rank === 1
+      ? "current-ranking-row--gold"
+      : record.rank === 2
+        ? "current-ranking-row--silver"
+        : record.rank === 3
+          ? "current-ranking-row--bronze"
+          : "";
+
+  return (
+    <li
+      className={`current-ranking-row ${rankTheme} grid items-center`}
+      style={
+        {
+          "--current-ranking-delay": `${Math.min(index, 12) * 28}ms`,
+        } as CSSProperties
+      }
+    >
+      <span className="current-ranking-rank font-display">{record.rank}</span>
+      <span className="current-ranking-name min-w-0 truncate font-bold">
+        {record.participant}
+      </span>
+      <span className="current-ranking-value shrink-0 text-right font-black">
+        <MetricText value={formatRankingRecordValue(record)} />
+      </span>
+    </li>
   );
 }
 
