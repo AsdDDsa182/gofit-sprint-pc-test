@@ -1160,7 +1160,6 @@ function IdleScreen({
           />
         </div>
       )}
-      <div className="absolute inset-0 bg-black/20" />
       <p className="idle-touch-prompt relative z-10 rounded-3xl border border-[var(--color-brand-yellow)] bg-black text-3xl font-black text-white">
         {COPY.idleTouchPrompt}
       </p>
@@ -1872,22 +1871,23 @@ function RunningScoreboard({
   value: string;
 }) {
   return (
-    <section className="running-shell relative mx-auto flex w-full flex-col items-center justify-center text-center">
+    <section className="running-stage fixed inset-0 text-center">
       {media ? (
-        <div className="absolute inset-0 z-0 overflow-hidden rounded-[2rem]">
+        <div className="running-media-layer absolute inset-0 z-0 overflow-hidden bg-black">
           <MediaFill media={media} />
-          <div className="absolute inset-0 bg-black/30" />
         </div>
       ) : null}
-      {showMetric ? (
-        <p
-          className={`running-score-text relative z-10 font-score running-value font-bold leading-none tracking-normal ${
-            isWarning ? "text-red-500" : "text-white"
-          }`}
-        >
-          <StableRunningMetricText integerDigits={integerDigits} value={value} />
-        </p>
-      ) : null}
+      <div className="running-shell relative z-10 mx-auto flex h-full w-full flex-col items-center justify-center">
+        {showMetric ? (
+          <p
+            className={`running-score-text relative z-10 font-score running-value font-bold leading-none tracking-normal ${
+              isWarning ? "text-red-500" : "text-white"
+            }`}
+          >
+            <StableRunningMetricText integerDigits={integerDigits} value={value} />
+          </p>
+        ) : null}
+      </div>
     </section>
   );
 }

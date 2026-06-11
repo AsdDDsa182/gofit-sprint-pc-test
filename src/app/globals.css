@@ -1516,6 +1516,25 @@ textarea {
   );
 }
 
+.running-stage {
+  top: 0;
+  right: 0;
+  bottom: auto;
+  left: 0;
+  height: var(--app-height);
+  max-height: var(--app-height);
+  overflow: hidden;
+  background: var(--color-bg);
+}
+
+.running-media-layer {
+  padding:
+    calc(var(--app-padding-y) + var(--app-safe-top))
+    calc(var(--app-padding-x) + var(--app-safe-right))
+    calc(var(--app-padding-y) + var(--app-safe-bottom))
+    calc(var(--app-padding-x) + var(--app-safe-left));
+}
+
 .running-shell {
   --running-shell-padding-x: clamp(0.7rem, min(2vw, 3dvh), 2rem);
   --running-score-size: clamp(7rem, min(19vw, 35dvh), 14rem);
@@ -1527,8 +1546,6 @@ textarea {
     )
   );
   max-width: min(74rem, var(--app-content-width));
-  overflow: hidden;
-  border-radius: var(--radius-panel);
   padding-inline: var(--running-shell-padding-x);
 }
 
