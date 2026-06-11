@@ -8,7 +8,6 @@ import {
   type ChangeEvent,
   type KeyboardEvent,
 } from "react";
-import Image from "next/image";
 import { Clock, Crown, Flag, Settings, SportShoe, Timer, X } from "lucide-react";
 import {
   ChallengeRecord,
@@ -1007,14 +1006,11 @@ export default function Home() {
                 <span className="h-px flex-1 bg-[var(--color-brand-yellow)]" />
               </div>
 
-              <Image
-                src={LOGO_SRC}
-                alt={LOGO_ALT}
+              <BrandLogo
                 width={250}
                 height={100}
-                priority
-                draggable={false}
                 className="home-logo h-auto"
+                priority
               />
 
               <div className="home-controls grid w-full max-w-xl self-start">
@@ -1076,6 +1072,35 @@ export default function Home() {
   );
 }
 
+function BrandLogo({
+  className,
+  height,
+  priority = false,
+  width,
+}: {
+  className?: string;
+  height: number;
+  priority?: boolean;
+  width: number;
+}) {
+  return (
+    // This is a fixed UI asset. Loading it directly avoids the async
+    // /_next/image optimization hop during repeated screen transitions.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      alt={LOGO_ALT}
+      className={className}
+      decoding="sync"
+      draggable={false}
+      fetchPriority={priority ? "high" : "auto"}
+      height={height}
+      loading="eager"
+      src={LOGO_SRC}
+      width={width}
+    />
+  );
+}
+
 function MediaFill({
   className = "h-full w-full object-contain",
   media,
@@ -1127,14 +1152,11 @@ function IdleScreen({
         <MediaFill className="absolute inset-0 h-full w-full object-contain" media={media} />
       ) : (
         <div className="absolute inset-0 flex items-center justify-center bg-black">
-          <Image
-            src={LOGO_SRC}
-            alt={LOGO_ALT}
+          <BrandLogo
             width={250}
             height={100}
-            priority
-            draggable={false}
             className="idle-logo h-auto"
+            priority
           />
         </div>
       )}
@@ -1432,14 +1454,11 @@ function SettingsView({
         ) : null}
 
         <aside className="settings-sidebar flex min-h-0 flex-col border-r border-[var(--color-line)] px-5 py-6">
-          <Image
-            src={LOGO_SRC}
-            alt={LOGO_ALT}
+          <BrandLogo
             width={250}
             height={100}
-            priority
-            draggable={false}
             className="settings-sidebar-logo mb-8 h-auto w-32"
+            priority
           />
 
           <nav className="settings-nav grid gap-3">
@@ -1649,12 +1668,9 @@ function SettingsMediaPanel({
             <MediaFill className="h-full w-full object-contain" media={media} />
           ) : (
             <div className="flex h-full min-h-56 flex-col items-center justify-center gap-5 bg-black text-center">
-              <Image
-                src={LOGO_SRC}
-                alt={LOGO_ALT}
+              <BrandLogo
                 width={250}
                 height={100}
-                draggable={false}
                 className="h-auto w-52"
               />
               <p className="text-xl font-black text-neutral-400">
@@ -1961,14 +1977,11 @@ function CurrentRankingView({
     <section className="current-ranking-overlay fixed inset-0 z-30 text-white">
       <div className="current-ranking-shell mx-auto grid min-h-0 rounded-[2rem] border border-white/15">
         <header className="current-ranking-header flex min-w-0 items-center justify-between">
-          <Image
-            src={LOGO_SRC}
-            alt={LOGO_ALT}
+          <BrandLogo
             width={150}
             height={60}
-            priority
-            draggable={false}
             className="current-ranking-logo h-auto object-contain"
+            priority
           />
           <button
             type="button"
