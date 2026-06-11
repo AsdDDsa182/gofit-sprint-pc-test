@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -98,6 +99,7 @@ const COPY = {
     "\ud2b8\ub808\ub4dc\ubc00\uc5d0\uc11c \ucc9c\ucc9c\ud788 \uc6cc\ubc0d\uc5c5\uc744 \uc2dc\uc791\ud574\uc8fc\uc138\uc694.",
   sensorChecking: "\uc13c\uc11c \uac10\uc9c0\uc911",
   sensorDetected: "\uc13c\uc11c \uac10\uc9c0\uc644\ub8cc",
+  returningHome: "\uba54\uc778 \ud654\uba74\uc73c\ub85c \ub3cc\uc544\uac00\ub294\uc911...",
 } as const;
 
 const SECOND_SUFFIX = "\ucd08";
@@ -125,6 +127,48 @@ function blurInputOnEnter(event: KeyboardEvent<HTMLInputElement>) {
 
   event.preventDefault();
   event.currentTarget.blur();
+}
+
+function wait(ms: number) {
+  return new Promise<void>((resolve) => {
+    window.setTimeout(resolve, ms);
+  });
+}
+
+function preloadBrandLogo(timeoutMs = 1500) {
+  return new Promise<void>((resolve) => {
+    if (typeof window === "undefined") {
+      resolve();
+      return;
+    }
+
+    const image = new window.Image();
+    let isSettled = false;
+
+    const finish = () => {
+      if (isSettled) {
+        return;
+      }
+
+      isSettled = true;
+      resolve();
+    };
+
+    const timeout = window.setTimeout(finish, timeoutMs);
+    const finishWithCleanup = () => {
+      window.clearTimeout(timeout);
+      finish();
+    };
+
+    image.decoding = "sync";
+    image.onload = finishWithCleanup;
+    image.onerror = finishWithCleanup;
+    image.src = LOGO_SRC;
+
+    if (image.complete) {
+      finishWithCleanup();
+    }
+  });
 }
 
 const DEFAULT_CONFIG: ChallengeConfig = {
@@ -348,8 +392,10 @@ export default function Home() {
     useState<RankingSnapshot | null>(null);
   const [readySensorState, setReadySensorState] =
     useState<ReadySensorState>("checking");
+  const [isReturningHome, setIsReturningHome] = useState(false);
   const sessionRef = useRef<MachineSession | null>(null);
   const hasSavedResultRef = useRef(false);
+  const isReturningHomeRef = useRef(false);
   const idleScreenMediaUrlRef = useRef<string | null>(null);
   const challengeScreenMediaUrlRef = useRef<string | null>(null);
 
@@ -634,7 +680,7 @@ export default function Home() {
     setHasConfirmedRankingReset(false);
   }
 
-  function resetChallenge() {
+  const resetChallenge = useCallback(() => {
     setStage("setup");
     setSession(null);
     setNickname("");
@@ -644,7 +690,26 @@ export default function Home() {
     setReadySensorState("checking");
     setIsCurrentRankingOpen(false);
     hasSavedResultRef.current = false;
-  }
+  }, []);
+
+  const returnToHomeWithLoading = useCallback(async () => {
+    if (isReturningHomeRef.current) {
+      return;
+    }
+
+    isReturningHomeRef.current = true;
+    setIsReturningHome(true);
+
+    try {
+      await preloadBrandLogo();
+      await wait(1000);
+      resetChallenge();
+      await wait(120);
+    } finally {
+      isReturningHomeRef.current = false;
+      setIsReturningHome(false);
+    }
+  }, [resetChallenge]);
 
   function endChallenge() {
     resetChallenge();
@@ -897,20 +962,14 @@ export default function Home() {
     }, 1000);
 
     const resultTimer = window.setTimeout(() => {
-      setStage("setup");
-      setSession(null);
-      setNickname("");
-      setCountdownValue(3);
-      setResultCountdown(RESULT_AUTO_RETURN_SECONDS);
-      setRankingSnapshot(null);
-      hasSavedResultRef.current = false;
+      void returnToHomeWithLoading();
     }, RESULT_AUTO_RETURN_SECONDS * 1000);
 
     return () => {
       window.clearInterval(countdownTimer);
       window.clearTimeout(resultTimer);
     };
-  }, [stage]);
+  }, [stage, returnToHomeWithLoading]);
 
   return (
     <main className="app-root relative isolate overflow-hidden bg-[var(--color-bg)] text-white antialiased">
@@ -1061,13 +1120,14 @@ export default function Home() {
           countdown={resultCountdown}
           rankingSnapshot={rankingSnapshot}
           session={session}
-          onRestart={resetChallenge}
+          onRestart={returnToHomeWithLoading}
         />
       ) : null}
       </div>
       {isIdleScreenVisible ? (
         <IdleScreen media={idleScreenMedia} onDismiss={() => setIsIdleScreenVisible(false)} />
       ) : null}
+      {isReturningHome ? <ReturningHomeOverlay /> : null}
     </main>
   );
 }
@@ -1098,6 +1158,26 @@ function BrandLogo({
       src={LOGO_SRC}
       width={width}
     />
+  );
+}
+
+function ReturningHomeOverlay() {
+  return (
+    <div
+      aria-live="polite"
+      className="returning-home-overlay fixed inset-0 z-50 flex items-center justify-center bg-black text-center text-white"
+    >
+      <div className="returning-home-content grid justify-items-center">
+        <p className="returning-home-label font-ko font-black">
+          {COPY.returningHome}
+        </p>
+        <div className="returning-home-dots flex items-center justify-center">
+          <span />
+          <span />
+          <span />
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -1788,6 +1868,7 @@ function RunningView({
         integerDigits={getIntegerDigitCount(targetDistance)}
         isWarning={isWarning}
         media={media}
+        progress={targetDistance > 0 ? session.distance / targetDistance : 0}
         showMetric={!hideMetricUntilWarning || isWarning}
         value={formatMeters(session.distance)}
       />
@@ -1803,6 +1884,11 @@ function RunningView({
       integerDigits={getIntegerDigitCount(session.targetTime ?? 0, 2)}
       isWarning={isWarning}
       media={media}
+      progress={
+        session.targetTime && session.targetTime > 0
+          ? session.elapsedTime / session.targetTime
+          : 0
+      }
       showMetric={!hideMetricUntilWarning || isWarning}
       value={formatRunningSeconds(remainingTime)}
     />
@@ -1861,15 +1947,19 @@ function RunningScoreboard({
   integerDigits,
   isWarning,
   media,
+  progress,
   showMetric,
   value,
 }: {
   integerDigits: number;
   isWarning: boolean;
   media: LocalMediaState | null;
+  progress: number;
   showMetric: boolean;
   value: string;
 }) {
+  const safeProgress = Math.min(1, Math.max(0, progress));
+
   return (
     <section className="running-stage fixed inset-0 text-center">
       {media ? (
@@ -1888,7 +1978,30 @@ function RunningScoreboard({
           </p>
         ) : null}
       </div>
+      <RunningProgressBar isWarning={isWarning} progress={safeProgress} />
     </section>
+  );
+}
+
+function RunningProgressBar({
+  isWarning,
+  progress,
+}: {
+  isWarning: boolean;
+  progress: number;
+}) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`running-progress fixed ${
+        isWarning ? "running-progress--warning" : ""
+      }`}
+    >
+      <span
+        className="running-progress-fill"
+        style={{ "--running-progress": progress } as CSSProperties}
+      />
+    </div>
   );
 }
 
