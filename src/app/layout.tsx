@@ -8,7 +8,7 @@ import { ViewportHeightController } from "./viewport-height-controller";
 
 const developmentPwaCleanupScript = `
 (function () {
-  var reloadKey = "gofit-dev-sw-cleaned-v2";
+  var reloadKey = "gofit-dev-sw-cleaned-v3";
   var cleanupTasks = [];
 
   if ("serviceWorker" in navigator) {
@@ -110,8 +110,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ko" style={{ backgroundColor: "#000000" }}>
-      <body style={{ backgroundColor: "#000000" }}>
+    <html lang="ko">
+      <body>
         {process.env.NODE_ENV !== "production" ? (
           <Script
             id="gofit-dev-pwa-cleanup"
