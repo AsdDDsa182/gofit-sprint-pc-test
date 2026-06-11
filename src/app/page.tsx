@@ -2027,14 +2027,7 @@ function CurrentRankingListRow({
   index: number;
   record: RankedChallengeRecord;
 }) {
-  const rankTheme =
-    record.rank === 1
-      ? "current-ranking-row--gold"
-      : record.rank === 2
-        ? "current-ranking-row--silver"
-        : record.rank === 3
-          ? "current-ranking-row--bronze"
-          : "";
+  const rankTheme = getCurrentRankingRankTheme(record.rank);
 
   return (
     <li
@@ -2063,9 +2056,11 @@ function EmptyCurrentRankingListRow({
   index: number;
   rank: number;
 }) {
+  const rankTheme = getCurrentRankingRankTheme(rank);
+
   return (
     <li
-      className="current-ranking-row current-ranking-row--empty grid items-center"
+      className={`current-ranking-row current-ranking-row--empty ${rankTheme} grid items-center`}
       style={
         {
           "--current-ranking-delay": `${Math.min(index, 12) * 28}ms`,
@@ -2079,6 +2074,22 @@ function EmptyCurrentRankingListRow({
       <span className="current-ranking-value shrink-0 text-right">-</span>
     </li>
   );
+}
+
+function getCurrentRankingRankTheme(rank: number) {
+  if (rank === 1) {
+    return "current-ranking-row--gold";
+  }
+
+  if (rank === 2) {
+    return "current-ranking-row--silver";
+  }
+
+  if (rank === 3) {
+    return "current-ranking-row--bronze";
+  }
+
+  return "";
 }
 
 function ResultView({

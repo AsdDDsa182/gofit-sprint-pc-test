@@ -502,19 +502,6 @@ textarea {
   color: #fff;
 }
 
-.current-ranking-row--gold .current-ranking-rank {
-  background: linear-gradient(135deg, rgb(255 212 0 / 0.82), rgb(132 93 0 / 0.82));
-  color: #fff;
-}
-
-.current-ranking-row--silver .current-ranking-rank {
-  background: linear-gradient(135deg, rgb(255 255 255 / 0.24), rgb(120 120 120 / 0.5));
-}
-
-.current-ranking-row--bronze .current-ranking-rank {
-  background: linear-gradient(135deg, rgb(154 93 38 / 0.65), rgb(70 36 15 / 0.65));
-}
-
 .current-ranking-row--empty {
   color: rgb(255 255 255 / 0.38);
 }
@@ -526,6 +513,21 @@ textarea {
 
 .current-ranking-row--empty .current-ranking-value {
   color: rgb(255 255 255 / 0.38);
+}
+
+.current-ranking-row--gold .current-ranking-rank {
+  background: linear-gradient(135deg, rgb(255 212 0 / 0.82), rgb(132 93 0 / 0.82));
+  color: #fff;
+}
+
+.current-ranking-row--silver .current-ranking-rank {
+  background: linear-gradient(135deg, rgb(255 255 255 / 0.24), rgb(120 120 120 / 0.5));
+  color: rgb(255 255 255 / 0.82);
+}
+
+.current-ranking-row--bronze .current-ranking-rank {
+  background: linear-gradient(135deg, rgb(154 93 38 / 0.65), rgb(70 36 15 / 0.65));
+  color: #fff;
 }
 
 .result-kicker {
