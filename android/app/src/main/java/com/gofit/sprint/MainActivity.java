@@ -1,9 +1,13 @@
 package com.gofit.sprint;
 
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
+import android.view.View;
+import android.view.ViewParent;
 import android.view.Window;
 import android.view.WindowManager;
+import android.webkit.WebView;
 
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -16,6 +20,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         configureFullscreenWindow();
+        configureBlackLaunchSurface();
         hideSystemBars();
     }
 
@@ -38,10 +43,25 @@ public class MainActivity extends BridgeActivity {
         Window window = getWindow();
 
         WindowCompat.setDecorFitsSystemWindows(window, false);
+        window.setBackgroundDrawable(new ColorDrawable(Color.BLACK));
         window.setStatusBarColor(Color.BLACK);
         window.setNavigationBarColor(Color.BLACK);
         window.clearFlags(WindowManager.LayoutParams.FLAG_FORCE_NOT_FULLSCREEN);
         window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+    }
+
+    private void configureBlackLaunchSurface() {
+        View decorView = getWindow().getDecorView();
+        decorView.setBackgroundColor(Color.BLACK);
+
+        WebView webView = getBridge().getWebView();
+        webView.setBackgroundColor(Color.BLACK);
+        webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+
+        ViewParent webViewParent = webView.getParent();
+        if (webViewParent instanceof View) {
+            ((View) webViewParent).setBackgroundColor(Color.BLACK);
+        }
     }
 
     private void hideSystemBars() {
