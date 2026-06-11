@@ -1,9 +1,9 @@
 {
-  "id": "/",
+  "id": "/gofit-sprint-pwa",
   "name": "GOFIT SPRINT",
   "short_name": "GOFIT",
   "description": "GOFIT SPRINT challenge experience",
-  "start_url": "/?source=pwa",
+  "start_url": "/?source=pwa&appVersion=2",
   "scope": "/",
   "display": "fullscreen",
   "display_override": ["fullscreen", "standalone", "minimal-ui"],

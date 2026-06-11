@@ -1,4 +1,4 @@
-const CACHE_NAME = "gofit-sprint-v4";
+const CACHE_NAME = "gofit-sprint-v5";
 const CORE_ASSETS = [
   "/manifest.webmanifest",
   "/brand/gofit-sprint-logo.png",
