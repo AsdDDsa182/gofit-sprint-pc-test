@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">GOFIT SPRINT</string>
+    <string name="title_activity_main">GOFIT SPRINT</string>
+    <string name="package_name">com.gofit.sprint</string>
+    <string name="custom_url_scheme">com.gofit.sprint</string>
+</resources>
