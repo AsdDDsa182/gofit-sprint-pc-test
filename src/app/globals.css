@@ -455,6 +455,10 @@ textarea {
   --current-ranking-row-radius: clamp(0.65rem, min(1vw, 1.6dvh), 0.95rem);
   --current-ranking-title-size: clamp(1.55rem, min(2.7vw, 4.5dvh), 2.45rem);
   --current-ranking-row-size: clamp(0.9rem, min(1.35vw, 2.25dvh), 1.25rem);
+  --current-ranking-scrollbar-delay: 360ms;
+  --current-ranking-scrollbar-duration: 420ms;
+  --current-ranking-scrollbar-thumb: rgb(255 212 0 / 0.65);
+  --current-ranking-scrollbar-track: rgb(255 255 255 / 0.08);
   width: min(76rem, 100%);
   height: min(45rem, 100%);
   grid-template-rows: auto auto minmax(0, 1fr);
@@ -471,8 +475,24 @@ textarea {
   gap: var(--current-ranking-gap);
 }
 
+.current-ranking-heading-lockup {
+  gap: clamp(0.75rem, min(1.35vw, 2dvh), 1.25rem);
+}
+
 .current-ranking-logo {
-  width: clamp(5.8rem, min(11vw, 17dvh), 8.5rem);
+  width: clamp(5.6rem, min(10.5vw, 15.5dvh), 8rem);
+  flex: 0 0 auto;
+}
+
+.current-ranking-divider {
+  width: 1px;
+  height: clamp(2.35rem, min(4.4vw, 6.2dvh), 3.45rem);
+  flex: 0 0 auto;
+  background: rgb(255 255 255 / 0.16);
+}
+
+.current-ranking-title-block {
+  flex: 1 1 auto;
 }
 
 .current-ranking-close {
@@ -486,9 +506,8 @@ textarea {
 }
 
 .current-ranking-title-row {
-  grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--current-ranking-gap);
-  padding-bottom: clamp(0.65rem, min(1.1vw, 1.7dvh), 1rem);
+  padding-bottom: clamp(0.55rem, min(1vw, 1.5dvh), 0.9rem);
   border-bottom: 1px solid rgb(255 255 255 / 0.12);
 }
 
@@ -499,8 +518,10 @@ textarea {
 
 .current-ranking-title {
   margin-top: clamp(0.2rem, min(0.45vw, 0.7dvh), 0.35rem);
+  padding-right: 0.18em;
   font-size: var(--current-ranking-title-size);
   line-height: 1;
+  white-space: nowrap;
 }
 
 .current-ranking-scope {
@@ -514,7 +535,8 @@ textarea {
   gap: clamp(0.35rem, min(0.7vw, 1.1dvh), 0.6rem);
   padding-right: clamp(0.16rem, min(0.35vw, 0.55dvh), 0.32rem);
   overscroll-behavior: contain;
-  scrollbar-color: rgb(255 212 0 / 0.65) rgb(255 255 255 / 0.08);
+  animation: current-ranking-scrollbar-enable var(--current-ranking-scrollbar-duration) ease-out var(--current-ranking-scrollbar-delay) both;
+  scrollbar-color: transparent transparent;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
   -webkit-overflow-scrolling: touch;
@@ -526,12 +548,14 @@ textarea {
 
 .current-ranking-list::-webkit-scrollbar-track {
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.08);
+  animation: current-ranking-scrollbar-track-enable var(--current-ranking-scrollbar-duration) ease-out var(--current-ranking-scrollbar-delay) both;
+  background-color: transparent;
 }
 
 .current-ranking-list::-webkit-scrollbar-thumb {
   border-radius: 999px;
-  background: rgb(255 212 0 / 0.72);
+  animation: current-ranking-scrollbar-thumb-enable var(--current-ranking-scrollbar-duration) ease-out var(--current-ranking-scrollbar-delay) both;
+  background-color: transparent;
 }
 
 .current-ranking-row {
@@ -595,11 +619,11 @@ textarea {
 }
 
 .result-kicker {
-  animation: result-title-enter 360ms ease-out 260ms both;
+  animation: result-title-enter 300ms ease-out 140ms both;
 }
 
 .ranking-row {
-  animation: ranking-row-enter 360ms ease-out var(--ranking-row-delay, 820ms) both;
+  animation: ranking-row-enter 300ms ease-out var(--ranking-row-delay, 420ms) both;
 }
 
 .result-arena {
@@ -655,6 +679,10 @@ textarea {
   --result-completion-button-padding-y: clamp(0.55rem, min(0.95vw, 1.45dvh), 0.78rem);
   --result-completion-button-padding-x: clamp(1.35rem, min(2.65vw, 3.8dvh), 2.45rem);
   --result-completion-button-size: clamp(1.05rem, min(1.7vw, 2.65dvh), 1.35rem);
+  --result-scrollbar-delay: 1060ms;
+  --result-scrollbar-duration: 420ms;
+  --result-scrollbar-thumb: rgb(255 212 0 / 0.65);
+  --result-scrollbar-track: rgb(255 255 255 / 0.08);
   height: var(--app-height);
   max-height: var(--app-height);
   padding:
@@ -689,7 +717,7 @@ textarea {
   min-height: 0;
   border-radius: var(--result-panel-radius);
   padding: var(--result-panel-padding);
-  animation: result-board-enter 520ms cubic-bezier(0.2, 0.85, 0.2, 1) both;
+  animation: result-board-enter 420ms cubic-bezier(0.2, 0.85, 0.2, 1) var(--result-board-delay, 0ms) both;
   background: #202020;
   box-shadow:
     inset 0 0 0 1px rgb(255 255 255 / 0.04),
@@ -701,7 +729,7 @@ textarea {
   width: var(--result-title-underline-width);
   height: 0.12rem;
   border-radius: 999px;
-  animation: result-underline-scan 420ms ease-out 420ms both;
+  animation: result-underline-scan 340ms ease-out 260ms both;
   background: linear-gradient(90deg, transparent, var(--color-brand-yellow) 50%, transparent);
   box-shadow:
     0 0 12px rgb(255 212 0 / 0.7),
@@ -709,7 +737,7 @@ textarea {
 }
 
 .result-title-icon {
-  animation: result-title-enter 360ms ease-out 260ms both;
+  animation: result-title-enter 300ms ease-out 140ms both;
   color: var(--color-brand-yellow);
   filter: drop-shadow(0 0 12px rgb(255 212 0 / 0.62));
 }
@@ -733,7 +761,7 @@ textarea {
 }
 
 .result-score-main {
-  animation: result-score-enter 620ms cubic-bezier(0.18, 0.86, 0.22, 1) 540ms both;
+  animation: result-score-enter 540ms cubic-bezier(0.18, 0.86, 0.22, 1) 300ms both;
   margin-top: auto;
   margin-bottom: auto;
 }
@@ -743,7 +771,7 @@ textarea {
 }
 
 .result-metrics {
-  animation: result-soft-enter 420ms ease-out 980ms both;
+  animation: result-soft-enter 360ms ease-out 620ms both;
   min-height: var(--result-bottom-bar-height);
   align-items: center;
   gap: var(--result-metrics-gap);
@@ -798,7 +826,7 @@ textarea {
     var(--result-score-size),
     calc(var(--result-score-fit-width) / var(--result-score-units, 2.4))
   );
-  animation: score-breathe 2600ms ease-in-out 760ms infinite;
+  animation: score-breathe 2200ms ease-in-out 820ms infinite;
   color: #fff;
   font-family: var(--font-display);
   transform-origin: center;
@@ -817,10 +845,11 @@ textarea {
   margin-top: var(--result-record-badge-offset);
   padding: var(--result-record-badge-padding-y) var(--result-record-badge-padding-x);
   font-size: var(--result-record-badge-size);
-  animation: result-pill-enter 360ms cubic-bezier(0.2, 0.85, 0.2, 1) 720ms both;
+  animation: result-pill-enter 330ms cubic-bezier(0.2, 0.85, 0.2, 1) 600ms both;
 }
 
 .result-ranking-column {
+  --result-board-delay: 70ms;
   justify-content: start;
 }
 
@@ -828,7 +857,7 @@ textarea {
   gap: var(--result-metrics-gap);
   min-height: var(--result-ranking-heading-height);
   margin-bottom: var(--result-ranking-gap);
-  animation: result-title-enter 360ms ease-out 260ms both;
+  animation: result-title-enter 300ms ease-out 140ms both;
 }
 
 .result-kicker,
@@ -848,7 +877,8 @@ textarea {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-right: clamp(0.18rem, min(0.45vw, 0.7dvh), 0.35rem);
-  scrollbar-color: rgb(255 212 0 / 0.65) rgb(255 255 255 / 0.08);
+  animation: result-scrollbar-enable var(--result-scrollbar-duration) ease-out var(--result-scrollbar-delay) both;
+  scrollbar-color: transparent transparent;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
   -webkit-overflow-scrolling: touch;
@@ -861,12 +891,14 @@ textarea {
 
 .result-ranking-list::-webkit-scrollbar-track {
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.08);
+  animation: result-scrollbar-track-enable var(--result-scrollbar-duration) ease-out var(--result-scrollbar-delay) both;
+  background-color: transparent;
 }
 
 .result-ranking-list::-webkit-scrollbar-thumb {
   border-radius: 999px;
-  background: rgb(255 212 0 / 0.72);
+  animation: result-scrollbar-thumb-enable var(--result-scrollbar-duration) ease-out var(--result-scrollbar-delay) both;
+  background-color: transparent;
 }
 
 .result-ranking-current {
@@ -956,8 +988,8 @@ textarea {
 
 .ranking-row--you {
   animation:
-    ranking-row-enter 360ms ease-out var(--ranking-row-delay, 1180ms) both,
-    you-row-pulse 900ms ease-out calc(var(--ranking-row-delay, 1180ms) + 360ms) both;
+    ranking-row-enter 300ms ease-out var(--ranking-row-delay, 700ms) both,
+    you-row-pulse 760ms ease-out calc(var(--ranking-row-delay, 700ms) + 300ms) both;
   border-color: var(--color-brand-yellow);
   background: linear-gradient(90deg, rgb(255 212 0 / 0.16), rgb(255 212 0 / 0.04));
   color: var(--color-brand-yellow);
@@ -976,7 +1008,7 @@ textarea {
   margin-top: var(--result-ranking-gap);
   padding-top: var(--result-completion-padding-top);
   border-top: 1px solid rgb(255 255 255 / 0.15);
-  animation: result-soft-enter 420ms ease-out 1180ms both;
+  animation: result-soft-enter 360ms ease-out 760ms both;
 }
 
 .result-ranking-column .result-completion {
@@ -1018,7 +1050,7 @@ textarea {
   font-size: var(--result-completion-button-size);
   line-height: 1;
   white-space: nowrap;
-  animation: result-control-enter 420ms ease-out 1300ms both;
+  animation: result-control-enter 360ms ease-out 840ms both;
 }
 
 .finish-stage {
@@ -1758,6 +1790,14 @@ textarea {
     min-height: clamp(2.2rem, 6dvh, 3rem);
   }
 
+  .current-ranking-heading-lockup {
+    gap: clamp(0.55rem, min(1.35vw, 1.8dvh), 0.85rem);
+  }
+
+  .current-ranking-divider {
+    height: clamp(1.95rem, 5.4dvh, 2.7rem);
+  }
+
   .current-ranking-title-row {
     padding-bottom: clamp(0.45rem, 1.4dvh, 0.7rem);
   }
@@ -2140,7 +2180,7 @@ textarea {
 @keyframes result-title-enter {
   from {
     opacity: 0;
-    filter: blur(6px);
+    filter: blur(3px);
   }
   to {
     opacity: 1;
@@ -2178,9 +2218,16 @@ textarea {
   0%,
   100% {
     transform: scale(1);
+    text-shadow:
+      0 0 12px rgb(255 212 0 / 0.5),
+      0 0 38px rgb(255 212 0 / 0.42);
   }
   50% {
-    transform: scale(1.015);
+    transform: scale(1.035);
+    text-shadow:
+      0 0 18px rgb(255 212 0 / 0.68),
+      0 0 54px rgb(255 212 0 / 0.52),
+      0 0 90px rgb(255 212 0 / 0.24);
   }
 }
 
@@ -2214,6 +2261,60 @@ textarea {
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes result-scrollbar-enable {
+  from {
+    scrollbar-color: transparent transparent;
+  }
+  to {
+    scrollbar-color: var(--result-scrollbar-thumb) var(--result-scrollbar-track);
+  }
+}
+
+@keyframes result-scrollbar-track-enable {
+  from {
+    background-color: transparent;
+  }
+  to {
+    background-color: var(--result-scrollbar-track);
+  }
+}
+
+@keyframes result-scrollbar-thumb-enable {
+  from {
+    background-color: transparent;
+  }
+  to {
+    background-color: rgb(255 212 0 / 0.72);
+  }
+}
+
+@keyframes current-ranking-scrollbar-enable {
+  from {
+    scrollbar-color: transparent transparent;
+  }
+  to {
+    scrollbar-color: var(--current-ranking-scrollbar-thumb) var(--current-ranking-scrollbar-track);
+  }
+}
+
+@keyframes current-ranking-scrollbar-track-enable {
+  from {
+    background-color: transparent;
+  }
+  to {
+    background-color: var(--current-ranking-scrollbar-track);
+  }
+}
+
+@keyframes current-ranking-scrollbar-thumb-enable {
+  from {
+    background-color: transparent;
+  }
+  to {
+    background-color: rgb(255 212 0 / 0.72);
   }
 }
 

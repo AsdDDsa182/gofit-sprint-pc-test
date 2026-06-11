@@ -2090,12 +2090,23 @@ function CurrentRankingView({
     <section className="current-ranking-overlay fixed inset-0 z-30 text-white">
       <div className="current-ranking-shell mx-auto grid min-h-0 rounded-[2rem] border border-white/15">
         <header className="current-ranking-header flex min-w-0 items-center justify-between">
-          <BrandLogo
-            width={150}
-            height={60}
-            className="current-ranking-logo h-auto object-contain"
-            priority
-          />
+          <div className="current-ranking-heading-lockup flex min-w-0 items-center">
+            <BrandLogo
+              width={150}
+              height={60}
+              className="current-ranking-logo h-auto object-contain"
+              priority
+            />
+            <span className="current-ranking-divider" aria-hidden="true" />
+            <div className="current-ranking-title-block min-w-0">
+              <p className="font-display current-ranking-eyebrow font-black text-[var(--color-brand-yellow)]">
+                TOP {CURRENT_RANKING_LIMIT}
+              </p>
+              <h2 className="font-display current-ranking-title font-black italic text-white">
+                {COPY.currentRankingTitle}
+              </h2>
+            </div>
+          </div>
           <button
             type="button"
             aria-label={COPY.closeRanking}
@@ -2107,15 +2118,7 @@ function CurrentRankingView({
           </button>
         </header>
 
-        <div className="current-ranking-title-row grid min-w-0 items-end">
-          <div className="min-w-0">
-            <p className="font-display current-ranking-eyebrow font-black text-[var(--color-brand-yellow)]">
-              TOP {CURRENT_RANKING_LIMIT}
-            </p>
-            <h2 className="font-display current-ranking-title font-black italic text-white">
-              {COPY.currentRankingTitle}
-            </h2>
-          </div>
+        <div className="current-ranking-title-row flex min-w-0 items-center justify-end">
           <p className="current-ranking-scope min-w-0 text-neutral-300">
             <span>{COPY.rankingScope}</span>
             <strong className="ml-3 text-white">
@@ -2450,7 +2453,7 @@ function formatRankingSessionValue(session: MachineSession) {
 }
 
 function getRankingRowDelay(index: number) {
-  return `${820 + Math.min(index, RANKING_ROW_ANIMATION_LIMIT) * 70}ms`;
+  return `${420 + Math.min(index, RANKING_ROW_ANIMATION_LIMIT) * 34}ms`;
 }
 
 function ResultRankingRows({
