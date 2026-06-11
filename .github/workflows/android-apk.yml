@@ -12,6 +12,8 @@ on:
       - "native-shell/**"
       - "package.json"
       - "package-lock.json"
+      - "public/**"
+      - "src/**"
 
 jobs:
   build:

@@ -1077,7 +1077,7 @@ export default function Home() {
 }
 
 function MediaFill({
-  className = "h-full w-full object-cover",
+  className = "h-full w-full object-contain",
   media,
 }: {
   className?: string;
@@ -1124,7 +1124,7 @@ function IdleScreen({
       onPointerDown={onDismiss}
     >
       {media ? (
-        <MediaFill className="absolute inset-0 h-full w-full object-cover" media={media} />
+        <MediaFill className="absolute inset-0 h-full w-full object-contain" media={media} />
       ) : (
         <div className="absolute inset-0 flex items-center justify-center bg-black">
           <Image
