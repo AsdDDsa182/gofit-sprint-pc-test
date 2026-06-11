@@ -67,7 +67,7 @@ self.addEventListener("fetch", (event) => {
       fetch(request, { cache: "no-store" }).catch(
         () =>
           new Response(
-            "<!doctype html><html lang=\"ko\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>GOFIT SPRINT</title></head><body style=\"margin:0;background:#000;color:#fff;font-family:sans-serif;display:grid;place-items:center;min-height:100dvh;text-align:center\"><strong>GOFIT SPRINT</strong><br/>네트워크 연결을 확인해주세요.</body></html>",
+            "<!doctype html><html lang=\"ko\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>GOFIT SPRINT</title></head><body style=\"margin:0;background:#000;color:#fff;font-family:sans-serif;display:grid;place-items:center;min-height:100vh;text-align:center\"><strong>GOFIT SPRINT</strong><br/>네트워크 연결을 확인해주세요.</body></html>",
             { headers: { "Content-Type": "text/html; charset=utf-8" } }
           )
       )
