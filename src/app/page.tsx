@@ -35,9 +35,6 @@ const COPY = {
   closeRanking: "\ub7ad\ud0b9 \ub2eb\uae30",
   currentRankingTitle: "CURRENT RANKING",
   rankingScope: "\ud604\uc7ac \ucc4c\ub9b0\uc9c0 \uae30\uc900",
-  rankingEmptyTitle: "\uc544\uc9c1 \ub7ad\ud0b9 \uae30\ub85d\uc774 \uc5c6\uc2b5\ub2c8\ub2e4",
-  rankingEmptyDescription:
-    "\ucc4c\ub9b0\uc9c0\ub97c \uc644\ub8cc\ud558\uba74 \uc774 \ud654\uba74\uc5d0 \uc21c\uc704\uac00 \ud45c\uc2dc\ub429\ub2c8\ub2e4.",
   nickname: "\ub2c9\ub124\uc784",
   start: "\uc900\ube44\ud558\uae30",
   namePlaceholder: "\ucc38\uac00\uc790\uba85\uc744 \uc785\ub825\ud574\uc8fc\uc138\uc694",
@@ -1951,6 +1948,15 @@ function CurrentRankingView({
   records: RankedChallengeRecord[];
   onClose: () => void;
 }) {
+  const rankingSlots = Array.from(
+    { length: CURRENT_RANKING_LIMIT },
+    (_, index) => ({
+      index,
+      rank: index + 1,
+      record: records[index] ?? null,
+    }),
+  );
+
   return (
     <section className="current-ranking-overlay fixed inset-0 z-30 text-white">
       <div className="current-ranking-shell mx-auto grid min-h-0 rounded-[2rem] border border-white/15">
@@ -1992,28 +1998,23 @@ function CurrentRankingView({
           </p>
         </div>
 
-        {records.length > 0 ? (
-          <ol className="current-ranking-list grid min-h-0 overflow-y-auto">
-            {records.map((record, index) => (
+        <ol className="current-ranking-list grid min-h-0 overflow-y-auto">
+          {rankingSlots.map(({ index, rank, record }) =>
+            record ? (
               <CurrentRankingListRow
                 key={`${record.createdAt}-${record.participant}`}
                 index={index}
                 record={record}
               />
-            ))}
-          </ol>
-        ) : (
-          <div className="current-ranking-empty grid place-items-center text-center">
-            <div>
-              <p className="current-ranking-empty-title font-black text-white">
-                {COPY.rankingEmptyTitle}
-              </p>
-              <p className="current-ranking-empty-description mt-3 text-neutral-400">
-                {COPY.rankingEmptyDescription}
-              </p>
-            </div>
-          </div>
-        )}
+            ) : (
+              <EmptyCurrentRankingListRow
+                key={`current-ranking-empty-${rank}`}
+                index={index}
+                rank={rank}
+              />
+            ),
+          )}
+        </ol>
       </div>
     </section>
   );
@@ -2051,6 +2052,31 @@ function CurrentRankingListRow({
       <span className="current-ranking-value shrink-0 text-right font-black">
         <MetricText value={formatRankingRecordValue(record)} />
       </span>
+    </li>
+  );
+}
+
+function EmptyCurrentRankingListRow({
+  index,
+  rank,
+}: {
+  index: number;
+  rank: number;
+}) {
+  return (
+    <li
+      className="current-ranking-row current-ranking-row--empty grid items-center"
+      style={
+        {
+          "--current-ranking-delay": `${Math.min(index, 12) * 28}ms`,
+        } as CSSProperties
+      }
+    >
+      <span className="current-ranking-rank font-display">{rank}</span>
+      <span className="current-ranking-name min-w-0 truncate font-display">
+        -
+      </span>
+      <span className="current-ranking-value shrink-0 text-right">-</span>
     </li>
   );
 }

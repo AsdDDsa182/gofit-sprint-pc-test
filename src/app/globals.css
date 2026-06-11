@@ -370,8 +370,10 @@ textarea {
   right: 0;
   bottom: auto;
   left: 0;
+  display: grid;
   height: var(--app-height);
   max-height: var(--app-height);
+  place-items: center;
   overflow: hidden;
   background: var(--color-bg);
   padding:
@@ -513,20 +515,17 @@ textarea {
   background: linear-gradient(135deg, rgb(154 93 38 / 0.65), rgb(70 36 15 / 0.65));
 }
 
-.current-ranking-empty {
-  min-height: 0;
-  border: 1px solid rgb(255 255 255 / 0.09);
-  border-radius: var(--radius-panel);
-  background: #202020;
-  padding: clamp(1.2rem, min(2vw, 3dvh), 2rem);
+.current-ranking-row--empty {
+  color: rgb(255 255 255 / 0.38);
 }
 
-.current-ranking-empty-title {
-  font-size: clamp(1.15rem, min(2vw, 3.2dvh), 1.7rem);
+.current-ranking-row--empty .current-ranking-rank {
+  background: rgb(255 255 255 / 0.055);
+  color: rgb(255 255 255 / 0.5);
 }
 
-.current-ranking-empty-description {
-  font-size: clamp(0.88rem, min(1.2vw, 1.9dvh), 1.05rem);
+.current-ranking-row--empty .current-ranking-value {
+  color: rgb(255 255 255 / 0.38);
 }
 
 .result-kicker {
