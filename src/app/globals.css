@@ -21,9 +21,6 @@
     100vw - var(--app-safe-left) - var(--app-safe-right) -
       (var(--app-padding-x) * 2)
   );
-  --type-stage: clamp(8rem, min(20vw, 34dvh), 13rem);
-  --type-running: clamp(9rem, min(24vw, 38dvh), 15rem);
-  --type-result-score: clamp(5.5rem, min(11vw, 18dvh), 8rem);
   --type-title: clamp(1.8rem, min(3vw, 4.5dvh), 2.6rem);
   --type-ui: clamp(1rem, min(1.5vw, 2.4dvh), 1.25rem);
   --type-small: clamp(0.78rem, min(1vw, 1.7dvh), 0.95rem);
@@ -134,6 +131,18 @@ textarea {
   min-height: 0;
 }
 
+.stage-screen,
+.ready-shell {
+  --stage-title-size: clamp(5.5rem, min(19vw, 36dvh), 13rem);
+  --ready-title-fit-width: calc(var(--app-content-width) - clamp(1.5rem, min(6vw, 8dvh), 4rem));
+  --countdown-orbit-size: clamp(11.5rem, min(31vw, 50dvh), 24rem);
+  --ready-arrow-size: clamp(0.95rem, min(2vw, 3.2dvh), 1.9rem);
+  --ready-arrow-stroke: clamp(0.18rem, min(0.4vw, 0.62dvh), 0.36rem);
+  --ready-arrow-gap: clamp(0.65rem, min(1.8vw, 2.8dvh), 1.55rem);
+  --ready-arrow-flow-height: clamp(2rem, min(4.5vw, 6.8dvh), 3.8rem);
+  --ready-arrow-flow-offset: clamp(0.65rem, min(1.8vw, 3dvh), 1.45rem);
+}
+
 .challenge-end-button {
   top: calc(env(safe-area-inset-top, 0px) + clamp(0.55rem, 1.25vh, 1.5rem));
   right: calc(env(safe-area-inset-right, 0px) + clamp(0.55rem, 1.25vw, 1.5rem));
@@ -144,56 +153,83 @@ textarea {
 .settings-button {
   top: calc(env(safe-area-inset-top, 0px) + clamp(0.55rem, 1.25vh, 1.5rem));
   right: calc(env(safe-area-inset-right, 0px) + clamp(0.55rem, 1.25vw, 1.5rem));
-  width: clamp(2.55rem, min(5.8vw, 7vh), 3rem);
-  height: clamp(2.55rem, min(5.8vw, 7vh), 3rem);
+  width: clamp(2.35rem, min(5.8vw, 7vh), 3rem);
+  height: clamp(2.35rem, min(5.8vw, 7vh), 3rem);
 }
 
 .home-shell {
-  max-width: min(54rem, var(--app-content-width));
+  --home-form-width: clamp(22rem, min(55vw, 92dvh), 44rem);
+  --home-control-width: clamp(19rem, min(48vw, 78dvh), 36rem);
+  --home-logo-width: clamp(15rem, min(34vw, 72dvh), 32rem);
+  --home-kicker-gap: clamp(0.65rem, min(1.6vw, 2.5dvh), 1.25rem);
+  --home-gap-above-logo: clamp(1rem, min(4.3vw, 7.2dvh), 4rem);
+  --home-gap-below-logo: clamp(1.35rem, min(5.3vw, 8.7dvh), 5rem);
+  --home-control-gap: clamp(0.5rem, min(1.25vw, 1.9dvh), 1rem);
+  max-width: min(64rem, var(--app-content-width));
+  padding-inline: clamp(0.5rem, min(1.5vw, 2.4dvh), 1.25rem);
 }
 
 .home-form {
-  height: min(42rem, calc(var(--app-content-height) - clamp(1rem, 4dvh, 2rem)));
+  width: min(100%, var(--home-form-width));
+  height: auto;
+  min-height: 0;
   grid-template-rows:
-    minmax(0, 0.78fr)
     auto
-    minmax(0, 1.22fr);
+    auto
+    auto;
+  align-content: center;
+  row-gap: 0;
 }
 
 .home-kicker {
-  margin-bottom: clamp(2rem, min(3.5vw, 5.4dvh), 3rem);
+  width: min(100%, clamp(18rem, min(44vw, 68dvh), 35rem));
+  justify-self: center;
+  align-self: center;
+  gap: var(--home-kicker-gap);
+  margin-bottom: var(--home-gap-above-logo);
 }
 
 .home-kicker p {
   overflow-wrap: normal;
-  font-size: var(--type-small);
-  letter-spacing: clamp(0.18em, 0.75vw, 0.55em);
+  font-size: clamp(0.56rem, min(1vw, 1.85dvh), 0.9rem);
+  letter-spacing: clamp(0.14em, min(0.6vw, 0.8dvh), 0.48em);
   white-space: nowrap;
 }
 
-.idle-logo,
-.home-logo {
+.idle-logo {
   width: min(34rem, 72vw, calc(var(--app-content-height) * 0.9));
   max-height: min(24dvh, 10rem);
   object-fit: contain;
 }
 
+.home-logo {
+  width: min(100%, var(--home-logo-width), calc(var(--app-content-height) * 1.45));
+  max-width: 100%;
+  max-height: min(26dvh, 9.75rem);
+  object-fit: contain;
+}
+
 .home-name-input {
-  padding: clamp(0.85rem, min(1.5vw, 2.4dvh), 1.25rem) clamp(1rem, min(2vw, 3dvh), 1.75rem);
+  min-height: clamp(2.65rem, min(6vw, 8.6dvh), 4.2rem);
+  padding: clamp(0.72rem, min(1.4vw, 2.2dvh), 1.15rem) clamp(0.9rem, min(1.8vw, 2.8dvh), 1.6rem);
   border-radius: var(--radius-panel);
-  font-size: var(--type-ui);
+  font-size: clamp(0.9rem, min(1.55vw, 2.5dvh), 1.25rem);
 }
 
 .home-controls {
-  margin-top: clamp(1.9rem, min(4vw, 6dvh), 3.2rem);
+  width: min(100%, var(--home-control-width));
+  justify-self: center;
+  align-self: center;
+  margin-top: var(--home-gap-below-logo);
 }
 
 .home-start-button {
-  margin-top: var(--space-3);
+  min-height: clamp(2.85rem, min(6.6vw, 9.4dvh), 4.75rem);
+  margin-top: var(--home-control-gap);
   gap: clamp(1rem, min(3vw, 4dvh), 2rem);
-  padding: clamp(0.85rem, min(1.6vw, 2.5dvh), 1.3rem) clamp(1rem, min(2vw, 3dvh), 1.75rem);
+  padding: clamp(0.7rem, min(1.45vw, 2.25dvh), 1.2rem) clamp(1rem, min(2vw, 3dvh), 1.75rem);
   border-radius: var(--radius-panel);
-  font-size: clamp(1.35rem, min(2.5vw, 4dvh), 2rem);
+  font-size: clamp(1rem, min(2.35vw, 3.75dvh), 2rem);
 }
 
 .home-start-button .font-display {
@@ -201,13 +237,19 @@ textarea {
 }
 
 .stage-title {
-  font-size: var(--type-stage);
+  max-width: 100%;
+  font-size: var(--stage-title-size);
+  white-space: nowrap;
+}
+
+.ready-shell .stage-title {
+  font-size: min(var(--stage-title-size), calc(var(--ready-title-fit-width) / 5.1));
 }
 
 .countdown-orbit-wrap {
   position: relative;
   display: grid;
-  width: clamp(17rem, min(35vw, 58dvh), 27rem);
+  width: var(--countdown-orbit-size);
   aspect-ratio: 1;
   place-items: center;
 }
@@ -228,6 +270,7 @@ textarea {
 .countdown-number {
   position: relative;
   z-index: 1;
+  font-size: min(var(--stage-title-size), calc(var(--countdown-orbit-size) * 0.66));
 }
 
 .countdown-number--one {
@@ -260,6 +303,10 @@ textarea {
   align-items: baseline;
   justify-content: center;
   width: var(--running-metric-width, auto);
+  font-size: min(
+    var(--running-score-size),
+    calc(var(--running-metric-fit-width) / var(--running-metric-units, 4))
+  );
   white-space: nowrap;
 }
 
@@ -302,34 +349,70 @@ textarea {
   background: #181818;
 }
 
-.result-logo {
-  width: clamp(6.2rem, min(11vw, 9.5dvh), 9.5rem);
-  animation: result-title-enter 360ms ease-out 120ms both;
-  filter: drop-shadow(0 0 16px rgb(255 212 0 / 0.24));
-}
-
 .result-shell {
+  --result-outer-padding-x: clamp(1.1rem, min(2.2vw, 3.4dvh), 2.35rem);
+  --result-outer-padding-y: clamp(1.1rem, min(2.2vw, 3.4dvh), 2.35rem);
+  --result-panel-gap: clamp(0.7rem, min(1.4vw, 2.2dvh), 1.35rem);
+  --result-panel-padding: clamp(0.8rem, min(1.55vw, 2.25dvh), 1.35rem);
+  --result-panel-radius: clamp(1.1rem, min(2vw, 3dvh), 2rem);
+  --result-heading-height: clamp(3.5rem, min(7.8vw, 8.2dvh), 4.8rem);
+  --result-heading-size: clamp(1.75rem, min(3.1vw, 5.2dvh), 3rem);
+  --result-title-icon-size: clamp(1.55rem, min(2.6vw, 4.4dvh), 2.25rem);
+  --result-title-underline-width: clamp(8rem, min(16vw, 24dvh), 12rem);
+  --result-score-size: clamp(6.5rem, min(13vw, 20dvh), 10rem);
+  --result-score-fit-width: 86cqw;
+  --result-score-unit-size: 0.42em;
+  --result-record-badge-offset: clamp(0.8rem, min(1.5vw, 2.4dvh), 1.45rem);
+  --result-record-badge-padding-y: clamp(0.36rem, min(0.75vw, 1.15dvh), 0.6rem);
+  --result-record-badge-padding-x: clamp(0.95rem, min(1.9vw, 2.6dvh), 1.65rem);
+  --result-record-badge-size: clamp(0.85rem, min(1.35vw, 2.15dvh), 1.1rem);
+  --result-metrics-gap: clamp(0.55rem, min(1vw, 1.55dvh), 0.9rem);
+  --result-metrics-padding-top: clamp(0.65rem, min(1.2vw, 1.8dvh), 1rem);
+  --result-metric-height: clamp(3.1rem, min(7.2vw, 7.4dvh), 4.4rem);
+  --result-metric-gap: clamp(0.55rem, min(1vw, 1.6dvh), 0.9rem);
+  --result-metric-icon-size: clamp(2.55rem, min(4.4vw, 6.5dvh), 3.85rem);
+  --result-metric-label-size: clamp(0.72rem, min(1.05vw, 1.8dvh), 0.95rem);
+  --result-metric-value-size: clamp(1.35rem, min(2.35vw, 3.8dvh), 2.05rem);
+  --result-bottom-bar-height: calc(var(--result-metrics-padding-top) + var(--result-metric-height));
+  --result-ranking-min-width: clamp(20rem, 42vw, 32rem);
+  --result-ranking-heading-height: var(--result-heading-height);
+  --result-ranking-gap: clamp(0.38rem, min(0.75vw, 1.2dvh), 0.65rem);
+  --result-row-height: clamp(2.8rem, min(6.6vw, 7.1dvh), 4.25rem);
+  --result-current-row-height: clamp(3.15rem, min(7.4vw, 7.8dvh), 4.65rem);
+  --result-rank-number-width: clamp(4.25rem, min(6.8vw, 10dvh), 6.15rem);
+  --result-rank-number-size: clamp(1.15rem, min(1.9vw, 3.1dvh), 1.75rem);
+  --result-row-font-size: clamp(0.92rem, min(1.35vw, 2.25dvh), 1.28rem);
+  --result-current-row-font-size: clamp(1.05rem, min(1.65vw, 2.8dvh), 1.55rem);
+  --result-current-rank-size: clamp(1.2rem, min(2vw, 3.4dvh), 1.85rem);
+  --result-row-gap: clamp(0.55rem, min(1vw, 1.65dvh), 1rem);
+  --result-row-radius: clamp(0.6rem, min(1vw, 1.7dvh), 0.9rem);
+  --result-completion-gap: clamp(0.75rem, min(1.45vw, 2.15dvh), 1.35rem);
+  --result-completion-padding-top: var(--result-metrics-padding-top);
+  --result-completion-text-size: clamp(0.9rem, min(1.25vw, 2.05dvh), 1.12rem);
+  --result-completion-icon-size: clamp(1.1rem, min(1.6vw, 2.4dvh), 1.4rem);
+  --result-completion-button-padding-y: clamp(0.55rem, min(0.95vw, 1.45dvh), 0.78rem);
+  --result-completion-button-padding-x: clamp(1.35rem, min(2.65vw, 3.8dvh), 2.45rem);
+  --result-completion-button-size: clamp(1.05rem, min(1.7vw, 2.65dvh), 1.35rem);
   padding:
-    calc(var(--app-padding-y) + var(--app-safe-top))
-    calc(var(--app-padding-x) + var(--app-safe-right))
-    calc(var(--app-padding-y) + var(--app-safe-bottom))
-    calc(var(--app-padding-x) + var(--app-safe-left));
+    calc(var(--result-outer-padding-y) + var(--app-safe-top))
+    calc(var(--result-outer-padding-x) + var(--app-safe-right))
+    calc(var(--result-outer-padding-y) + var(--app-safe-bottom))
+    calc(var(--result-outer-padding-x) + var(--app-safe-left));
 }
 
 .result-layout {
-  width: min(96rem, var(--app-content-width));
+  width: min(96rem, 100%);
   height: 100%;
-  grid-template-rows: clamp(3.2rem, 8dvh, 4.8rem) minmax(0, 1fr) clamp(3.8rem, 9dvh, 5rem);
-  gap: var(--space-2);
+  grid-template-rows: minmax(0, 1fr);
 }
 
 .result-panels {
   min-height: 0;
-  gap: clamp(0.9rem, min(1.6vw, 2.4dvh), 1.45rem);
+  gap: var(--result-panel-gap);
 }
 
 .result-panels--ranked {
-  grid-template-columns: minmax(0, 1fr) minmax(28rem, 0.96fr);
+  grid-template-columns: minmax(0, 1fr) minmax(min(var(--result-ranking-min-width), 46vw), 0.96fr);
 }
 
 .result-panels--solo {
@@ -340,7 +423,8 @@ textarea {
 
 .result-panel {
   min-height: 0;
-  padding: clamp(1rem, min(1.8vw, 2.4dvh), 1.35rem);
+  border-radius: var(--result-panel-radius);
+  padding: var(--result-panel-padding);
   animation: result-board-enter 520ms cubic-bezier(0.2, 0.85, 0.2, 1) both;
   background: #202020;
   box-shadow:
@@ -350,7 +434,7 @@ textarea {
 }
 
 .result-title-underline {
-  width: min(12rem, 22vw);
+  width: var(--result-title-underline-width);
   height: 0.12rem;
   border-radius: 999px;
   animation: result-underline-scan 420ms ease-out 420ms both;
@@ -371,6 +455,7 @@ textarea {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  container-type: inline-size;
 }
 
 .result-score-column {
@@ -379,7 +464,7 @@ textarea {
 
 .result-score-heading {
   gap: var(--space-1);
-  min-height: clamp(4rem, 8.6dvh, 5rem);
+  min-height: var(--result-heading-height);
   justify-content: center;
 }
 
@@ -395,14 +480,16 @@ textarea {
 
 .result-metrics {
   animation: result-soft-enter 420ms ease-out 980ms both;
-  gap: var(--space-2);
-  margin-bottom: clamp(0.35rem, min(0.75vw, 1.1dvh), 0.65rem);
-  padding-top: clamp(0.9rem, min(1.45vw, 2.15dvh), 1.25rem);
+  min-height: var(--result-bottom-bar-height);
+  align-items: center;
+  gap: var(--result-metrics-gap);
+  margin-bottom: 0;
+  padding-top: var(--result-metrics-padding-top);
 }
 
 .result-metric {
-  min-height: clamp(3.7rem, 8dvh, 4.6rem);
-  gap: var(--space-2);
+  min-height: var(--result-metric-height);
+  gap: var(--result-metric-gap);
   justify-content: center;
 }
 
@@ -412,8 +499,8 @@ textarea {
 
 .result-metric-icon {
   display: grid;
-  width: clamp(3.1rem, min(4.6vw, 7dvh), 4rem);
-  height: clamp(3.1rem, min(4.6vw, 7dvh), 4rem);
+  width: var(--result-metric-icon-size);
+  height: var(--result-metric-icon-size);
   place-items: center;
   border: 1px solid rgb(255 255 255 / 0.14);
   border-radius: 999px;
@@ -424,13 +511,29 @@ textarea {
     0 0 18px rgb(0 0 0 / 0.35);
 }
 
+.result-metric-icon svg {
+  width: 56%;
+  height: 56%;
+}
+
+.result-metric-label {
+  font-size: var(--result-metric-label-size);
+}
+
 .result-metric-value {
-  font-size: clamp(1.55rem, min(2.7vw, 4.4dvh), 2.15rem);
+  font-size: var(--result-metric-value-size);
   line-height: 0.95;
 }
 
 .result-score-glow {
-  font-size: clamp(7.15rem, min(14vw, 22.4dvh), 10.25rem);
+  display: flex;
+  max-width: 100%;
+  align-items: baseline;
+  justify-content: center;
+  font-size: min(
+    var(--result-score-size),
+    calc(var(--result-score-fit-width) / var(--result-score-units, 2.4))
+  );
   animation: score-breathe 2600ms ease-in-out 760ms infinite;
   color: #fff;
   font-family: var(--font-display);
@@ -441,21 +544,16 @@ textarea {
 }
 
 .result-score-unit {
-  font-size: 0.42em;
+  font-size: var(--result-score-unit-size);
 }
 
-.result-rank-pill {
-  gap: var(--space-2);
-  position: relative;
-  top: clamp(2.25rem, min(4.2vw, 6.4dvh), 3.65rem);
-  margin-top: clamp(1.25rem, min(2vw, 3dvh), 1.9rem);
-  padding: clamp(0.4rem, min(0.9vw, 1.3dvh), 0.65rem) clamp(1rem, min(1.8vw, 2.4dvh), 1.6rem);
-  font-size: clamp(1rem, min(1.6vw, 2.5dvh), 1.3rem);
+.result-record-badge {
+  gap: var(--result-metrics-gap);
+  width: fit-content;
+  margin-top: var(--result-record-badge-offset);
+  padding: var(--result-record-badge-padding-y) var(--result-record-badge-padding-x);
+  font-size: var(--result-record-badge-size);
   animation: result-pill-enter 360ms cubic-bezier(0.2, 0.85, 0.2, 1) 720ms both;
-}
-
-.result-rank-value {
-  font-size: clamp(1.5rem, min(2.8vw, 4.8dvh), 2.25rem);
 }
 
 .result-ranking-column {
@@ -463,92 +561,111 @@ textarea {
 }
 
 .result-ranking-heading {
-  gap: var(--space-2);
-  min-height: clamp(4rem, 8.6dvh, 5rem);
-  margin-bottom: var(--space-2);
+  gap: var(--result-metrics-gap);
+  min-height: var(--result-ranking-heading-height);
+  margin-bottom: var(--result-ranking-gap);
   animation: result-title-enter 360ms ease-out 260ms both;
 }
 
 .result-kicker,
 .result-ranking-title {
-  font-size: var(--type-title);
+  font-size: var(--result-heading-size);
 }
 
 .result-ranking-heading svg {
-  width: clamp(1.65rem, min(2.5vw, 4.3dvh), 2.25rem);
-  height: clamp(1.65rem, min(2.5vw, 4.3dvh), 2.25rem);
+  width: var(--result-title-icon-size);
+  height: var(--result-title-icon-size);
 }
 
 .result-ranking-list {
-  gap: clamp(0.5rem, min(0.85vw, 1.35dvh), 0.72rem);
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: clamp(0.18rem, min(0.45vw, 0.7dvh), 0.35rem);
+  scrollbar-color: rgb(255 212 0 / 0.65) rgb(255 255 255 / 0.08);
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+  gap: var(--result-ranking-gap);
+}
+
+.result-ranking-list::-webkit-scrollbar {
+  width: clamp(0.28rem, min(0.45vw, 0.75dvh), 0.42rem);
+}
+
+.result-ranking-list::-webkit-scrollbar-track {
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.08);
+}
+
+.result-ranking-list::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgb(255 212 0 / 0.72);
 }
 
 .result-ranking-current {
-  margin-top: clamp(0.65rem, min(1vw, 1.55dvh), 0.9rem);
-  flex: 1;
-  min-height: clamp(4.1rem, 10dvh, 5.5rem);
-  font-size: clamp(1.35rem, min(2vw, 3.3dvh), 1.85rem);
+  margin-top: var(--result-ranking-gap);
+  flex: 0 0 auto;
+  min-height: var(--result-current-row-height);
+  font-size: var(--result-current-row-font-size);
 }
 
 .result-ranking-row {
   display: flex;
-  min-height: clamp(2.75rem, 6.2dvh, 3.35rem);
+  min-height: var(--result-row-height);
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--result-row-gap);
   overflow: hidden;
   border: 1px solid rgb(255 255 255 / 0.1);
-  border-radius: 0.9rem;
+  border-radius: var(--result-row-radius);
   background: linear-gradient(90deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.04));
-  padding: 0 clamp(0.85rem, min(1.4vw, 2dvh), 1.25rem) 0 0;
-  font-size: clamp(1rem, min(1.5vw, 2.4dvh), 1.35rem);
+  padding: 0 clamp(0.55rem, min(1.1vw, 1.7dvh), 1rem) 0 0;
+  font-size: var(--result-row-font-size);
   font-weight: 900;
   color: #fff;
 }
 
+.result-ranking-row.result-ranking-current {
+  min-height: var(--result-current-row-height);
+  font-size: var(--result-current-row-font-size);
+}
+
 .result-ranking-list .result-ranking-row {
-  min-height: clamp(3.55rem, 8.25dvh, 4.55rem);
-  font-size: clamp(1.05rem, min(1.55vw, 2.6dvh), 1.42rem);
+  min-height: var(--result-row-height);
+  font-size: var(--result-row-font-size);
 }
 
 .result-ranking-list .result-rank-number {
-  width: clamp(5.35rem, min(7.6vw, 11dvh), 6.5rem);
-  font-size: clamp(1.35rem, min(2.05vw, 3.45dvh), 1.9rem);
-}
-
-.result-ranking-list .ranking-row--you {
-  min-height: clamp(3.35rem, 7.9dvh, 4.35rem);
-  font-size: clamp(1.05rem, min(1.6vw, 2.7dvh), 1.45rem);
-}
-
-.result-ranking-list .ranking-row--you .result-rank-number {
-  width: clamp(5.35rem, min(7.6vw, 11dvh), 6.5rem);
-  font-size: clamp(1.05rem, min(1.6vw, 2.8dvh), 1.45rem);
+  width: var(--result-rank-number-width);
+  font-size: var(--result-rank-number-size);
 }
 
 .result-ranking-current .result-rank-number {
-  width: clamp(5.35rem, min(7.6vw, 11dvh), 6.5rem);
-  font-size: clamp(1.25rem, min(1.85vw, 3.05dvh), 1.65rem);
+  width: var(--result-rank-number-width);
+  font-size: var(--result-row-font-size);
 }
 
 .result-rank-number {
   display: grid;
-  width: clamp(5.35rem, min(7.6vw, 11dvh), 6.5rem);
+  width: var(--result-rank-number-width);
   align-self: stretch;
   place-items: center;
   background: rgb(255 255 255 / 0.08);
   color: rgb(255 255 255 / 0.82);
   font-family: var(--font-display);
-  font-size: clamp(1.15rem, min(1.75vw, 3dvh), 1.6rem);
+  font-size: var(--result-rank-number-size);
   font-weight: 900;
 }
 
 .result-current-rank-label {
   color: #fff;
-  font-size: clamp(1.45rem, min(2.2vw, 3.6dvh), 2rem);
+  font-size: var(--result-current-rank-size);
 }
 
 .result-ranking-current > .shrink-0 {
-  font-size: clamp(1.45rem, min(2.2vw, 3.6dvh), 2rem);
+  font-size: var(--result-current-rank-size);
 }
 
 .ranking-row--gold .result-rank-number {
@@ -588,28 +705,61 @@ textarea {
   color: var(--color-brand-yellow);
 }
 
-.result-footer {
-  gap: clamp(1rem, min(2vw, 3dvh), 2rem);
+.result-completion {
+  display: flex;
+  flex: 0 0 var(--result-bottom-bar-height);
+  align-items: center;
+  margin-top: var(--result-ranking-gap);
+  padding-top: var(--result-completion-padding-top);
+  border-top: 1px solid rgb(255 255 255 / 0.15);
   animation: result-soft-enter 420ms ease-out 1180ms both;
 }
 
-.result-footer p {
+.result-ranking-column .result-completion {
+  margin-top: var(--result-ranking-gap);
+}
+
+.result-completion-content {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--result-completion-gap);
+}
+
+.result-completion-copy {
+  min-width: 0;
+  flex: 1 1 auto;
   gap: var(--space-2);
-  font-size: var(--type-ui);
+  font-size: var(--result-completion-text-size);
+  line-height: 1.2;
 }
 
-.result-footer svg {
-  width: clamp(1.1rem, min(1.6vw, 2.5dvh), 1.5rem);
-  height: clamp(1.1rem, min(1.6vw, 2.5dvh), 1.5rem);
+.result-completion-copy span {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
 }
 
-.result-complete-button {
-  padding: clamp(0.45rem, min(0.85vw, 1.3dvh), 0.65rem) clamp(1.6rem, min(3.6vw, 5dvh), 3.1rem);
-  font-size: clamp(1.15rem, min(2.15vw, 3.5dvh), 1.65rem);
+.result-completion-copy svg {
+  width: var(--result-completion-icon-size);
+  height: var(--result-completion-icon-size);
+  flex: 0 0 auto;
+}
+
+.result-completion-button {
+  flex: 0 0 auto;
+  padding: var(--result-completion-button-padding-y) var(--result-completion-button-padding-x);
+  font-size: var(--result-completion-button-size);
+  line-height: 1;
+  white-space: nowrap;
   animation: result-control-enter 420ms ease-out 1300ms both;
 }
 
 .finish-stage {
+  --finish-title-size: clamp(4.5rem, min(15.5vw, 28dvh), 12rem);
+  --finish-title-fit-size: calc(var(--app-content-width) / 5.6);
   position: fixed;
   inset: 0;
   z-index: 20;
@@ -620,6 +770,11 @@ textarea {
   color: #f7f7f4;
   isolation: isolate;
   contain: layout paint;
+  padding:
+    calc(var(--app-padding-y) + var(--app-safe-top))
+    calc(var(--app-padding-x) + var(--app-safe-right))
+    calc(var(--app-padding-y) + var(--app-safe-bottom))
+    calc(var(--app-padding-x) + var(--app-safe-left));
 }
 
 .finish-lockup {
@@ -632,7 +787,8 @@ textarea {
   margin: 0;
   color: #f7f7f4;
   font-family: var(--font-display);
-  font-size: clamp(4.25rem, min(12vw, 20dvh), 10.5rem);
+  max-width: 100%;
+  font-size: min(var(--finish-title-size), var(--finish-title-fit-size));
   font-weight: 900;
   line-height: 0.86;
   letter-spacing: 0;
@@ -648,13 +804,23 @@ textarea {
   animation: ready-warmup-enter 520ms ease-out both;
 }
 
+.ready-warmup-shell {
+  --warmup-card-width: clamp(36rem, 62vw, 52rem);
+  --warmup-card-padding: clamp(1.1rem, min(2.5vw, 4dvh), 2.5rem);
+  --warmup-card-gap: clamp(0.9rem, min(2.1vw, 3.3dvh), 1.65rem);
+}
+
 .ready-warmup-content {
-  max-width: min(46rem, calc(var(--app-content-width) - clamp(1rem, 3vw, 2rem)));
-  gap: clamp(1rem, min(2.3vw, 3.4dvh), 1.75rem);
+  width: min(
+    var(--warmup-card-width),
+    calc(var(--app-content-width) - clamp(1rem, 3vw, 2rem))
+  );
+  max-width: 100%;
+  gap: var(--warmup-card-gap);
   border: 1px solid rgb(255 255 255 / 0.13);
   border-radius: var(--radius-panel);
   background: #181818;
-  padding: clamp(1.45rem, min(2.8vw, 4.4dvh), 2.75rem);
+  padding: var(--warmup-card-padding);
   box-shadow:
     inset 0 0 0 1px rgb(255 255 255 / 0.035),
     0 0 52px rgb(0 0 0 / 0.75);
@@ -670,12 +836,12 @@ textarea {
 }
 
 .ready-warmup-title {
-  font-size: clamp(1.7rem, min(4vw, 6dvh), 2.9rem);
+  font-size: clamp(1.45rem, min(3.35vw, 5.5dvh), 2.65rem);
 }
 
 .ready-warmup-status {
   color: rgb(255 255 255 / 0.68);
-  font-size: clamp(1.15rem, min(2.3vw, 3.8dvh), 1.65rem);
+  font-size: clamp(1rem, min(2vw, 3.4dvh), 1.55rem);
 }
 
 .ready-warmup-status--detected {
@@ -685,8 +851,8 @@ textarea {
 .ready-warmup-icon {
   position: relative;
   display: grid;
-  width: clamp(7.6rem, min(15vw, 22dvh), 11rem);
-  height: clamp(7.6rem, min(15vw, 22dvh), 11rem);
+  width: clamp(6.7rem, min(13vw, 20dvh), 10.25rem);
+  height: clamp(6.7rem, min(13vw, 20dvh), 10.25rem);
   overflow: hidden;
   place-items: center;
   border-radius: 999px;
@@ -760,41 +926,46 @@ textarea {
 
 .ready-arrow-flow {
   display: flex;
-  gap: clamp(1.05rem, min(2vw, 3dvh), 1.7rem);
+  gap: var(--ready-arrow-gap);
   align-items: center;
   justify-content: center;
-  min-height: clamp(2.6rem, min(4.8vw, 7dvh), 4rem);
-  margin-top: clamp(0.9rem, min(2vw, 3dvh), 1.5rem);
+  min-height: var(--ready-arrow-flow-height);
+  margin-top: var(--ready-arrow-flow-offset);
   animation: ready-arrow-flow-enter 320ms ease-out 40ms both;
 }
 
 .ready-arrow {
   display: block;
-  width: clamp(1.3rem, min(2.1vw, 3.2dvh), 2rem);
-  height: clamp(1.3rem, min(2.1vw, 3.2dvh), 2rem);
-  border-top: clamp(0.25rem, min(0.42vw, 0.65dvh), 0.38rem) solid rgb(255 255 255 / 0.34);
-  border-right: clamp(0.25rem, min(0.42vw, 0.65dvh), 0.38rem) solid rgb(255 255 255 / 0.34);
+  width: var(--ready-arrow-size);
+  height: var(--ready-arrow-size);
+  border-top: var(--ready-arrow-stroke) solid rgb(255 255 255 / 0.34);
+  border-right: var(--ready-arrow-stroke) solid rgb(255 255 255 / 0.34);
   transform: rotate(45deg) scale(0.9);
   animation: ready-arrow-chase 980ms ease-in-out infinite;
   animation-delay: calc(var(--ready-arrow-index) * 105ms);
 }
 
 .settings-overlay {
+  --settings-overlay-padding-x: clamp(1.1rem, min(2.2vw, 3.4dvh), 2rem);
+  --settings-overlay-padding-y: clamp(1rem, min(2vw, 3dvh), 1.75rem);
   padding:
-    calc(var(--app-padding-y) + var(--app-safe-top))
-    calc(var(--app-padding-x) + var(--app-safe-right))
-    calc(var(--app-padding-y) + var(--app-safe-bottom))
-    calc(var(--app-padding-x) + var(--app-safe-left));
+    calc(var(--settings-overlay-padding-y) + var(--app-safe-top))
+    calc(var(--settings-overlay-padding-x) + var(--app-safe-right))
+    calc(var(--settings-overlay-padding-y) + var(--app-safe-bottom))
+    calc(var(--settings-overlay-padding-x) + var(--app-safe-left));
 }
 
 .settings-shell {
-  width: min(70rem, var(--app-content-width));
-  height: min(
-    calc(var(--app-content-height) - clamp(2.5rem, min(5vw, 7dvh), 4rem)),
-    43rem
-  );
+  --settings-frame-padding-y: clamp(0.9rem, min(1.5vw, 2.2dvh), 1.25rem);
+  --settings-body-padding-x: clamp(0.9rem, min(1.5vw, 2.2dvh), 1.25rem);
+  --settings-sidebar-padding-x: clamp(0.9rem, min(1.5vw, 2.2dvh), 1.25rem);
+  --settings-header-row-height: clamp(5.1rem, min(8vw, 12dvh), 6.3rem);
+  --settings-header-content-gap: clamp(0.7rem, min(1.1vw, 1.7dvh), 0.9rem);
+  --settings-sidebar-section-gap: clamp(1.05rem, min(1.55vw, 2.35dvh), 1.45rem);
+  width: min(72rem, 100%);
+  height: min(45rem, 100%);
   min-height: 0;
-  grid-template-columns: clamp(11.5rem, 19vw, 13rem) minmax(0, 1fr);
+  grid-template-columns: clamp(11.75rem, 18vw, 14rem) minmax(0, 1fr);
   overflow: hidden;
   background: #181818;
   box-shadow:
@@ -803,44 +974,82 @@ textarea {
 }
 
 .settings-close-button {
-  top: var(--space-3);
-  right: var(--space-3);
+  top: clamp(0.65rem, min(1.1vw, 1.6dvh), 1rem);
+  right: clamp(0.65rem, min(1.1vw, 1.6dvh), 1rem);
   width: clamp(2.25rem, min(4.8vw, 6dvh), 2.75rem);
   height: clamp(2.25rem, min(4.8vw, 6dvh), 2.75rem);
   font-size: clamp(1.25rem, min(2vw, 3dvh), 1.75rem);
 }
 
 .settings-sidebar {
-  gap: var(--space-3);
-  padding: clamp(0.9rem, min(1.5vw, 2.2dvh), 1.25rem);
+  display: grid;
+  position: relative;
+  grid-template-rows: var(--settings-header-row-height) minmax(0, 1fr) auto;
+  gap: var(--settings-sidebar-section-gap);
+  padding: var(--settings-frame-padding-y) var(--settings-sidebar-padding-x);
   background: #1c1c1c;
-  padding-top: clamp(1.35rem, min(2.2vw, 3.4dvh), 1.85rem);
 }
 
-.settings-sidebar > img {
+.settings-sidebar::after {
+  position: absolute;
+  top: calc(var(--settings-frame-padding-y) + var(--settings-header-row-height));
+  right: var(--settings-sidebar-padding-x);
+  left: var(--settings-sidebar-padding-x);
+  height: 1px;
+  background: var(--color-line);
+  content: "";
+}
+
+.settings-sidebar-logo {
+  align-self: center;
+  justify-self: center;
   width: clamp(5.4rem, min(10vw, 13dvh), 7rem);
-  margin-bottom: clamp(1.1rem, min(1.8vw, 2.8dvh), 1.45rem);
+  margin-bottom: 0;
 }
 
 .settings-nav {
-  gap: var(--space-2);
+  display: grid;
+  align-self: start;
+  gap: clamp(0.5rem, min(0.9vw, 1.4dvh), 0.75rem);
+  align-content: start;
 }
 
 .settings-reset-button {
+  min-height: clamp(2.25rem, min(4vw, 5.8dvh), 2.8rem);
+  padding: clamp(0.45rem, min(0.8vw, 1.2dvh), 0.65rem) clamp(0.7rem, min(1.1vw, 1.6dvh), 0.9rem);
   font-size: var(--type-small);
 }
 
+.settings-sidebar-actions {
+  gap: clamp(0.5rem, min(0.9vw, 1.35dvh), 0.75rem);
+  margin-top: auto;
+}
+
+.settings-sidebar-save-button {
+  display: flex;
+  min-height: clamp(2.55rem, min(4.7vw, 6.6dvh), 3.15rem);
+  align-items: center;
+  justify-content: center;
+  padding: clamp(0.55rem, min(0.9vw, 1.35dvh), 0.75rem) clamp(0.75rem, min(1.2vw, 1.8dvh), 1rem);
+  font-size: clamp(0.88rem, min(1.2vw, 1.9dvh), 1.05rem);
+  line-height: 1;
+}
+
 .settings-body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
   min-height: 0;
-  overflow: auto;
+  overflow: hidden;
   overscroll-behavior: contain;
-  padding: clamp(0.9rem, min(1.5vw, 2.2dvh), 1.25rem);
+  padding: var(--settings-frame-padding-y) var(--settings-body-padding-x);
   background: #181818;
 }
 
 .settings-header {
-  margin-bottom: clamp(0.7rem, min(1.1vw, 1.7dvh), 0.9rem);
-  padding-bottom: clamp(0.7rem, min(1.1vw, 1.7dvh), 0.9rem);
+  height: var(--settings-header-row-height);
+  min-height: var(--settings-header-row-height);
+  margin-bottom: var(--settings-header-content-gap);
+  padding-bottom: 0;
 }
 
 .settings-title {
@@ -856,13 +1065,58 @@ textarea {
 }
 
 .settings-category-button {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.settings-challenge-panel {
+  min-height: 0;
+  overflow: auto;
+  gap: clamp(0.8rem, min(1.3vw, 2dvh), 1.15rem);
+  padding-right: clamp(0rem, 0.4vw, 0.25rem);
+  overscroll-behavior: contain;
+}
+
+.settings-field {
+  margin-bottom: 0;
+}
+
+.settings-field-label {
+  margin-bottom: clamp(0.4rem, min(0.7vw, 1dvh), 0.55rem);
+  font-size: clamp(0.9rem, min(1.2vw, 1.8dvh), 1rem);
+}
+
+.settings-option-grid {
+  gap: clamp(0.45rem, min(0.8vw, 1.2dvh), 0.75rem);
+}
+
+.settings-option-grid--type {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.settings-option-grid--time {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.settings-option-grid--distance {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.settings-custom-input {
+  min-height: clamp(2.5rem, min(4.6vw, 6.4dvh), 3.1rem);
+  margin-top: clamp(0.55rem, min(0.9vw, 1.35dvh), 0.75rem);
 }
 
 .settings-media-panel {
   grid-template-columns: minmax(0, 1fr) minmax(17rem, 0.68fr);
   gap: clamp(0.9rem, min(1.5vw, 2.2dvh), 1.25rem);
   align-items: stretch;
+  overflow: hidden;
 }
 
 .settings-media-preview {
@@ -900,24 +1154,79 @@ textarea {
 .settings-media-info {
   min-height: 0;
   overflow: auto;
-  padding: clamp(0.75rem, min(1.1vw, 1.7dvh), 1rem);
+  padding: clamp(1rem, min(1.55vw, 2.35dvh), 1.35rem);
   border-radius: var(--radius-panel);
   background: #202020;
   overscroll-behavior: contain;
 }
 
-.settings-media-info p {
+.settings-media-label {
+  font-size: clamp(1rem, min(1.45vw, 2.2dvh), 1.25rem);
+  line-height: 1.15;
+}
+
+.settings-media-name {
+  font-size: clamp(1.1rem, min(1.75vw, 2.75dvh), 1.45rem);
+  line-height: 1.22;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.settings-media-description {
+  font-size: clamp(0.88rem, min(1.2vw, 1.9dvh), 1.05rem);
+  line-height: 1.45;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.settings-media-divider {
+  margin-block: clamp(0.9rem, min(1.4vw, 2.1dvh), 1.25rem);
+}
+
+.settings-confirmation-layer {
+  padding: clamp(0.8rem, min(2vw, 3dvh), 1.5rem);
+}
+
+.settings-confirmation-card {
+  max-height: 100%;
+  overflow: auto;
+  padding: clamp(1rem, min(2.2vw, 3.3dvh), 2rem);
+}
+
+.settings-confirmation-title {
+  font-size: clamp(1.55rem, min(3vw, 4.8dvh), 2.5rem);
+}
+
+.settings-confirmation-warning {
+  margin-top: clamp(0.75rem, min(1.3vw, 2dvh), 1.25rem);
+  font-size: clamp(1rem, min(1.7vw, 2.7dvh), 1.25rem);
+}
+
+.settings-confirmation-detail {
+  font-size: clamp(0.85rem, min(1.15vw, 1.8dvh), 1rem);
+}
+
+.settings-confirmation-actions {
+  margin-top: clamp(1rem, min(1.8vw, 2.8dvh), 1.75rem);
+}
+
+.settings-confirmation-button {
+  min-height: clamp(2.75rem, min(5vw, 7dvh), 3.8rem);
+  font-size: clamp(1rem, min(1.9vw, 3dvh), 1.5rem);
+}
+
+.settings-media-info p:not(.settings-media-label, .settings-media-name, .settings-media-description, .settings-toggle-label, .settings-toggle-description) {
   font-size: clamp(0.82rem, min(1.1vw, 1.8dvh), 1rem);
   line-height: 1.28;
 }
 
-.settings-media-info > p:nth-child(2),
-.settings-media-info .text-lg,
-.settings-media-info .text-xl {
+.settings-media-info > p:nth-child(2):not(.settings-media-name),
+.settings-media-info .text-lg:not(.settings-media-label),
+.settings-media-info .text-xl:not(.settings-media-name, .settings-toggle-label) {
   font-size: clamp(0.95rem, min(1.35vw, 2.2dvh), 1.15rem);
 }
 
-.settings-media-info .my-4 {
+.settings-media-info .my-4:not(.settings-media-divider) {
   margin-block: clamp(0.65rem, min(1vw, 1.5dvh), 0.85rem);
 }
 
@@ -929,12 +1238,38 @@ textarea {
   gap: var(--space-1);
 }
 
+.settings-toggle-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: clamp(0.85rem, min(1.5vw, 2.2dvh), 1.25rem);
+  align-items: center;
+}
+
+.settings-toggle-copy {
+  min-width: 0;
+}
+
+.settings-toggle-label {
+  font-size: clamp(1.05rem, min(1.65vw, 2.55dvh), 1.35rem);
+  line-height: 1.18;
+  word-break: keep-all;
+  overflow-wrap: normal;
+}
+
+.settings-toggle-description {
+  margin-top: clamp(0.45rem, min(0.75vw, 1.1dvh), 0.65rem);
+  font-size: clamp(0.82rem, min(1.15vw, 1.8dvh), 1rem);
+  line-height: 1.45;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
 .settings-toggle {
   position: relative;
   display: inline-flex;
-  width: 82px;
-  height: 40px;
-  flex: 0 0 82px;
+  width: clamp(4.4rem, min(6.7vw, 10dvh), 5.1rem);
+  height: clamp(2.3rem, min(3.8vw, 5.8dvh), 2.65rem);
+  flex: 0 0 auto;
   align-items: center;
   border: 1px solid var(--color-line);
   border-radius: 9999px;
@@ -957,10 +1292,10 @@ textarea {
 .settings-toggle-thumb {
   position: absolute;
   top: 50%;
-  left: 5px;
+  left: clamp(0.25rem, 0.6vw, 0.35rem);
   display: block;
-  width: 30px;
-  height: 30px;
+  width: clamp(1.65rem, min(2.8vw, 4.3dvh), 1.9rem);
+  height: clamp(1.65rem, min(2.8vw, 4.3dvh), 1.9rem);
   border-radius: 9999px;
   background: #fff;
   transform: translate3d(0, -50%, 0);
@@ -968,17 +1303,32 @@ textarea {
 }
 
 .settings-toggle--on .settings-toggle-thumb {
-  transform: translate3d(42px, -50%, 0);
+  transform: translate3d(
+    calc(clamp(4.4rem, min(6.7vw, 10dvh), 5.1rem) - clamp(1.65rem, min(2.8vw, 4.3dvh), 1.9rem) - clamp(0.5rem, 1.2vw, 0.7rem)),
+    -50%,
+    0
+  );
 }
 
 .running-shell {
+  --running-shell-padding-x: clamp(0.7rem, min(2vw, 3dvh), 2rem);
+  --running-score-size: clamp(7rem, min(19vw, 35dvh), 14rem);
+  --running-metric-fit-width: min(
+    70rem,
+    calc(
+      var(--app-content-width) - var(--running-shell-padding-x) -
+        var(--running-shell-padding-x)
+    )
+  );
   max-width: min(74rem, var(--app-content-width));
   overflow: hidden;
   border-radius: var(--radius-panel);
+  padding-inline: var(--running-shell-padding-x);
 }
 
 .running-score-text {
-  font-size: var(--type-running);
+  max-width: 100%;
+  font-size: 1rem;
 }
 
 .idle-screen {
@@ -995,42 +1345,239 @@ textarea {
   font-size: var(--type-title);
 }
 
-@media (max-width: 900px) {
+@media (max-height: 520px) {
+  .stage-screen,
+  .ready-shell {
+    --stage-title-size: clamp(4.4rem, min(17vw, 31dvh), 9.25rem);
+    --countdown-orbit-size: clamp(9.5rem, min(30vw, 50dvh), 16.5rem);
+    --ready-arrow-size: clamp(0.8rem, min(1.9vw, 3dvh), 1.35rem);
+    --ready-arrow-stroke: clamp(0.14rem, min(0.36vw, 0.58dvh), 0.26rem);
+    --ready-arrow-gap: clamp(0.45rem, min(1.45vw, 2.4dvh), 0.9rem);
+    --ready-arrow-flow-height: clamp(1.6rem, min(4.2vw, 6dvh), 2.7rem);
+    --ready-arrow-flow-offset: clamp(0.45rem, min(1.6vw, 2.4dvh), 0.9rem);
+  }
+
+  .running-shell {
+    --running-shell-padding-x: clamp(0.55rem, min(1.6vw, 2.6dvh), 1.3rem);
+    --running-score-size: clamp(4.6rem, min(17vw, 32dvh), 9.5rem);
+  }
+
+  .finish-stage {
+    --finish-title-size: clamp(3.8rem, min(14.5vw, 30dvh), 8.8rem);
+    --finish-title-fit-size: calc(var(--app-content-width) / 5.75);
+  }
+
+  .result-shell {
+    --result-outer-padding-x: clamp(1rem, min(3.6vw, 5.2dvh), 1.55rem);
+    --result-outer-padding-y: clamp(0.9rem, min(3.2vw, 4.8dvh), 1.35rem);
+    --result-panel-gap: clamp(0.45rem, min(1.05vw, 1.7dvh), 0.8rem);
+    --result-panel-padding: clamp(0.48rem, min(1.25vw, 1.75dvh), 0.82rem);
+    --result-panel-radius: clamp(0.85rem, min(1.8vw, 2.8dvh), 1.25rem);
+    --result-heading-height: clamp(2.15rem, 7dvh, 2.95rem);
+    --result-heading-size: clamp(1.1rem, min(2.6vw, 4.8dvh), 1.8rem);
+    --result-title-icon-size: clamp(1.05rem, min(2.2vw, 4dvh), 1.45rem);
+    --result-title-underline-width: clamp(5.8rem, min(15vw, 22dvh), 8.5rem);
+    --result-score-size: clamp(3.4rem, min(10.8vw, 18dvh), 6.1rem);
+    --result-score-fit-width: 82cqw;
+    --result-record-badge-offset: clamp(0.28rem, min(0.85vw, 1.3dvh), 0.55rem);
+    --result-record-badge-padding-y: clamp(0.22rem, 0.75dvh, 0.36rem);
+    --result-record-badge-padding-x: clamp(0.58rem, 1.35vw, 0.9rem);
+    --result-record-badge-size: clamp(0.62rem, min(1.25vw, 2.3dvh), 0.8rem);
+    --result-metrics-gap: clamp(0.34rem, min(0.85vw, 1.3dvh), 0.58rem);
+    --result-metrics-padding-top: clamp(0.36rem, 1.15dvh, 0.6rem);
+    --result-metric-height: clamp(2.25rem, 7.1dvh, 3rem);
+    --result-metric-gap: clamp(0.34rem, min(0.8vw, 1.35dvh), 0.58rem);
+    --result-metric-icon-size: clamp(1.85rem, min(4vw, 6.6dvh), 2.5rem);
+    --result-metric-label-size: clamp(0.55rem, min(0.95vw, 1.85dvh), 0.7rem);
+    --result-metric-value-size: clamp(0.95rem, min(2vw, 3.7dvh), 1.35rem);
+    --result-ranking-min-width: clamp(17rem, 47vw, 25rem);
+    --result-ranking-gap: clamp(0.25rem, min(0.65vw, 1dvh), 0.45rem);
+    --result-row-height: clamp(2rem, 6.4dvh, 2.8rem);
+    --result-current-row-height: clamp(2.25rem, 7.1dvh, 3rem);
+    --result-rank-number-width: clamp(3.15rem, min(6.2vw, 9.6dvh), 4.6rem);
+    --result-rank-number-size: clamp(0.85rem, min(1.7vw, 3dvh), 1.25rem);
+    --result-row-font-size: clamp(0.7rem, min(1.25vw, 2.25dvh), 0.92rem);
+    --result-current-row-font-size: clamp(0.82rem, min(1.5vw, 2.75dvh), 1.1rem);
+    --result-current-rank-size: clamp(0.95rem, min(1.85vw, 3.35dvh), 1.35rem);
+    --result-row-gap: clamp(0.34rem, min(0.85vw, 1.4dvh), 0.65rem);
+    --result-row-radius: clamp(0.45rem, min(1vw, 1.55dvh), 0.72rem);
+    --result-completion-gap: clamp(0.42rem, min(1vw, 1.55dvh), 0.75rem);
+    --result-completion-padding-top: var(--result-metrics-padding-top);
+    --result-completion-text-size: clamp(0.64rem, min(1.15vw, 2dvh), 0.84rem);
+    --result-completion-icon-size: clamp(0.86rem, min(1.35vw, 2.35dvh), 1.08rem);
+    --result-completion-button-padding-y: clamp(0.32rem, 0.95dvh, 0.46rem);
+    --result-completion-button-padding-x: clamp(0.98rem, min(2.25vw, 3.4dvh), 1.55rem);
+    --result-completion-button-size: clamp(0.8rem, min(1.5vw, 2.7dvh), 1.02rem);
+  }
+
+  .settings-button {
+    top: calc(env(safe-area-inset-top, 0px) + 0.45rem);
+    right: calc(env(safe-area-inset-right, 0px) + 0.45rem);
+  }
+
+  .settings-overlay {
+    --settings-overlay-padding-x: clamp(1rem, min(3vw, 4.8dvh), 1.5rem);
+    --settings-overlay-padding-y: clamp(1rem, min(3vw, 4.8dvh), 1.5rem);
+  }
+
   .settings-shell {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto minmax(0, 1fr);
+    --settings-frame-padding-y: clamp(0.55rem, 1.6dvh, 0.8rem);
+    --settings-body-padding-x: clamp(0.55rem, 1.6dvh, 0.8rem);
+    --settings-sidebar-padding-x: clamp(0.45rem, 1.4dvh, 0.65rem);
+    --settings-header-row-height: clamp(3.65rem, 16dvh, 4.85rem);
+    --settings-header-content-gap: clamp(0.45rem, 1.4dvh, 0.65rem);
+    --settings-sidebar-section-gap: clamp(0.65rem, 2dvh, 0.9rem);
+    border-radius: clamp(1rem, min(2vw, 3.2dvh), 1.5rem);
   }
 
-  .settings-sidebar {
-    flex-direction: row;
-    align-items: center;
-    border-right: 0;
-    border-bottom: 1px solid var(--color-line);
+  .settings-close-button {
+    width: clamp(2rem, 6dvh, 2.35rem);
+    height: clamp(2rem, 6dvh, 2.35rem);
   }
 
-  .settings-sidebar > img {
-    width: clamp(4.5rem, 16vw, 6rem);
-    margin: 0;
+  .settings-sidebar-logo {
+    width: clamp(3.4rem, 13dvh, 4.6rem);
   }
 
   .settings-nav {
-    display: flex;
-    flex: 1;
-    min-width: 0;
+    gap: clamp(0.35rem, 1.2dvh, 0.55rem);
   }
 
-  .settings-category-button {
-    flex: 1;
-    text-align: center;
+  .settings-category-button,
+  .option-button {
+    min-height: clamp(2rem, 7dvh, 2.35rem);
+    padding: clamp(0.35rem, 1.2dvh, 0.5rem) clamp(0.5rem, 1.4vw, 0.75rem);
+    font-size: clamp(0.78rem, min(1.25vw, 2.6dvh), 0.92rem);
   }
 
   .settings-reset-button {
-    display: none;
+    min-height: clamp(2rem, 7dvh, 2.35rem);
+    font-size: clamp(0.72rem, min(1vw, 2.3dvh), 0.82rem);
   }
 
-  .settings-media-panel,
-  .result-board--ranked {
-    grid-template-columns: 1fr;
+  .settings-sidebar-actions {
+    gap: clamp(0.35rem, 1.2dvh, 0.55rem);
+  }
+
+  .settings-sidebar-save-button {
+    min-height: clamp(2.1rem, 7.4dvh, 2.55rem);
+    font-size: clamp(0.78rem, min(1.05vw, 2.4dvh), 0.9rem);
+  }
+
+  .settings-header {
+    padding-bottom: 0;
+    padding-right: clamp(2.5rem, 8dvh, 3rem);
+  }
+
+  .settings-header .font-display {
+    font-size: clamp(0.62rem, min(1vw, 1.9dvh), 0.78rem);
+  }
+
+  .settings-title {
+    font-size: clamp(1.15rem, min(2vw, 3.8dvh), 1.55rem);
+  }
+
+  .settings-challenge-panel {
+    gap: clamp(0.55rem, 1.6dvh, 0.8rem);
+  }
+
+  .settings-option-grid--distance {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .settings-custom-input {
+    min-height: clamp(2.15rem, 7.4dvh, 2.55rem);
+    font-size: clamp(0.9rem, min(1.4vw, 2.8dvh), 1.05rem);
+  }
+
+  .settings-media-panel {
+    gap: clamp(0.55rem, 1.5dvh, 0.8rem);
+  }
+
+  .settings-media-preview {
+    min-height: clamp(7rem, 24dvh, 10rem);
+  }
+
+  .settings-media-info {
+    padding: clamp(0.55rem, 1.5dvh, 0.75rem);
+  }
+
+}
+
+@media (max-width: 700px) {
+  :root {
+    --app-padding-x: 0.6rem;
+    --app-padding-y: 0.5rem;
+  }
+
+  .stage-screen,
+  .ready-shell {
+    --stage-title-size: clamp(4.25rem, min(21vw, 32dvh), 8.5rem);
+    --countdown-orbit-size: clamp(9.25rem, min(42vw, 50dvh), 16.25rem);
+    --ready-arrow-size: clamp(0.75rem, min(3vw, 3.2dvh), 1.3rem);
+    --ready-arrow-stroke: clamp(0.13rem, min(0.62vw, 0.58dvh), 0.26rem);
+    --ready-arrow-gap: clamp(0.38rem, min(1.7vw, 2dvh), 0.82rem);
+    --ready-arrow-flow-height: clamp(1.5rem, min(6vw, 6dvh), 2.6rem);
+    --ready-arrow-flow-offset: clamp(0.42rem, min(1.8vw, 2.2dvh), 0.85rem);
+  }
+
+  .running-shell {
+    --running-shell-padding-x: clamp(0.5rem, 2.2vw, 1rem);
+    --running-score-size: clamp(4.4rem, min(20vw, 32dvh), 8rem);
+  }
+
+  .finish-stage {
+    --finish-title-size: clamp(3.5rem, min(18vw, 27dvh), 7.6rem);
+    --finish-title-fit-size: calc(var(--app-content-width) / 5.85);
+  }
+
+  .result-shell {
+    --result-outer-padding-x: clamp(1rem, 5.2vw, 1.5rem);
+    --result-outer-padding-y: clamp(0.95rem, 4.8vw, 1.45rem);
+    --result-panel-gap: clamp(0.38rem, 1.7vw, 0.7rem);
+    --result-panel-padding: clamp(0.46rem, 1.8vw, 0.76rem);
+    --result-panel-radius: clamp(0.85rem, 3vw, 1.2rem);
+    --result-heading-height: clamp(1.9rem, min(8.2vw, 7dvh), 2.9rem);
+    --result-heading-size: clamp(0.92rem, min(4.1vw, 4.8dvh), 1.55rem);
+    --result-title-icon-size: clamp(0.9rem, min(3.8vw, 4dvh), 1.35rem);
+    --result-title-underline-width: clamp(5.4rem, 18vw, 7.6rem);
+    --result-score-size: clamp(3.2rem, 13.5vw, 5.4rem);
+    --result-score-fit-width: 82cqw;
+    --result-record-badge-offset: clamp(0.24rem, 1.1vw, 0.5rem);
+    --result-record-badge-padding-y: clamp(0.2rem, 0.9vw, 0.34rem);
+    --result-record-badge-padding-x: clamp(0.5rem, 2vw, 0.82rem);
+    --result-record-badge-size: clamp(0.58rem, 2.25vw, 0.78rem);
+    --result-metrics-gap: clamp(0.28rem, 1.35vw, 0.52rem);
+    --result-metrics-padding-top: clamp(0.32rem, 1.4vw, 0.55rem);
+    --result-metric-height: clamp(2.25rem, 8.6vw, 2.85rem);
+    --result-metric-gap: clamp(0.3rem, 1.35vw, 0.52rem);
+    --result-metric-icon-size: clamp(1.8rem, 7.6vw, 2.35rem);
+    --result-metric-label-size: clamp(0.52rem, 2.2vw, 0.68rem);
+    --result-metric-value-size: clamp(0.9rem, 3.6vw, 1.25rem);
+    --result-ranking-min-width: clamp(15.5rem, 47vw, 22rem);
+    --result-ranking-gap: clamp(0.18rem, min(1vw, 0.85dvh), 0.4rem);
+    --result-row-height: clamp(1.55rem, min(7.4vw, 6.4dvh), 2.6rem);
+    --result-current-row-height: clamp(1.75rem, min(8.4vw, 7.1dvh), 2.95rem);
+    --result-rank-number-width: clamp(2.55rem, min(12vw, 9.6dvh), 4.15rem);
+    --result-rank-number-size: clamp(0.72rem, min(3.2vw, 3dvh), 1.15rem);
+    --result-row-font-size: clamp(0.62rem, min(2.55vw, 2.25dvh), 0.86rem);
+    --result-current-row-font-size: clamp(0.7rem, min(3vw, 2.75dvh), 1.05rem);
+    --result-current-rank-size: clamp(0.82rem, min(3.45vw, 3.35dvh), 1.25rem);
+    --result-row-gap: clamp(0.28rem, 1.35vw, 0.55rem);
+    --result-row-radius: clamp(0.42rem, 1.7vw, 0.68rem);
+    --result-completion-gap: clamp(0.34rem, 1.45vw, 0.65rem);
+    --result-completion-padding-top: var(--result-metrics-padding-top);
+    --result-completion-text-size: clamp(0.6rem, 2.25vw, 0.8rem);
+    --result-completion-icon-size: clamp(0.8rem, 3vw, 1rem);
+    --result-completion-button-padding-y: clamp(0.3rem, 1.1vw, 0.44rem);
+    --result-completion-button-padding-x: clamp(0.9rem, 3.5vw, 1.4rem);
+    --result-completion-button-size: clamp(0.74rem, 2.8vw, 0.98rem);
+  }
+
+  .ready-warmup-shell {
+    --warmup-card-width: clamp(18rem, 88vw, 31rem);
+    --warmup-card-padding: clamp(1rem, 4.5vw, 1.6rem);
+    --warmup-card-gap: clamp(0.75rem, 3.5vw, 1.1rem);
   }
 
   .ready-warmup-content {
@@ -1047,29 +1594,157 @@ textarea {
     justify-content: center;
   }
 
-  .result-score-column {
-    border-right: 0;
-    padding-right: 0;
+  .settings-overlay {
+    --settings-overlay-padding-x: clamp(1.1rem, 5.5vw, 1.6rem);
+    --settings-overlay-padding-y: clamp(1.1rem, 5vw, 1.55rem);
   }
+
+  .settings-shell {
+    border-radius: clamp(1rem, 4vw, 1.35rem);
+  }
+
+  .settings-sidebar-logo {
+    width: clamp(3.8rem, 18vw, 4.8rem);
+  }
+
+  .settings-category-button {
+    font-size: clamp(0.72rem, 2.7vw, 0.88rem);
+  }
+
+  .settings-option-grid--distance,
+  .settings-option-grid--time {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .settings-media-panel {
+    grid-template-columns: 1fr;
+    overflow: auto;
+  }
+
+  .settings-media-preview {
+    min-height: clamp(9rem, 28dvh, 14rem);
+  }
+
 }
 
-@media (max-width: 700px) {
-  :root {
-    --app-padding-x: 0.6rem;
-    --app-padding-y: 0.5rem;
+@media (orientation: portrait) {
+  .stage-screen,
+  .ready-shell {
+    --stage-title-size: clamp(4.2rem, min(25vw, 26dvh), 8rem);
+    --countdown-orbit-size: clamp(10rem, min(72vw, 40dvh), 18rem);
+    --ready-arrow-size: clamp(0.75rem, min(4vw, 2.4dvh), 1.2rem);
+    --ready-arrow-stroke: clamp(0.13rem, min(0.72vw, 0.45dvh), 0.24rem);
+    --ready-arrow-gap: clamp(0.35rem, min(2vw, 1.6dvh), 0.75rem);
+    --ready-arrow-flow-height: clamp(1.45rem, min(7vw, 5dvh), 2.45rem);
+    --ready-arrow-flow-offset: clamp(0.45rem, min(2.8vw, 2dvh), 0.95rem);
   }
 
-  .home-kicker {
+  .running-shell {
+    --running-shell-padding-x: clamp(0.6rem, 3vw, 1.2rem);
+    --running-score-size: clamp(4.3rem, min(24vw, 25dvh), 8rem);
+  }
+
+  .finish-stage {
+    --finish-title-size: clamp(3.4rem, min(20vw, 24dvh), 7.5rem);
+    --finish-title-fit-size: calc(var(--app-content-width) / 5.9);
+  }
+
+  .result-shell {
+    --result-outer-padding-x: clamp(1.05rem, min(5.4vw, 2.4dvh), 1.75rem);
+    --result-outer-padding-y: clamp(1.05rem, min(5.4vw, 2.4dvh), 1.75rem);
+    --result-panel-gap: clamp(0.55rem, min(2.2vw, 1.5dvh), 0.9rem);
+    --result-panel-padding: clamp(0.65rem, min(2.4vw, 1.7dvh), 1rem);
+    --result-heading-height: clamp(2.6rem, min(8.6vw, 4.8dvh), 3.7rem);
+    --result-heading-size: clamp(1.25rem, min(5.2vw, 3.4dvh), 2rem);
+    --result-title-icon-size: clamp(1.15rem, min(4.6vw, 3dvh), 1.65rem);
+    --result-title-underline-width: clamp(6.5rem, 32vw, 9rem);
+    --result-score-size: clamp(3.9rem, min(17vw, 8.6dvh), 6.8rem);
+    --result-score-fit-width: 84cqw;
+    --result-record-badge-offset: clamp(0.35rem, min(1.6vw, 1dvh), 0.65rem);
+    --result-metric-height: clamp(2.45rem, min(9vw, 4.6dvh), 3.35rem);
+    --result-metric-icon-size: clamp(2rem, min(7.5vw, 4.2dvh), 2.8rem);
+    --result-ranking-gap: clamp(0.28rem, min(1.2vw, 0.85dvh), 0.5rem);
+    --result-row-height: clamp(2.1rem, min(7.6vw, 4.1dvh), 2.9rem);
+    --result-current-row-height: clamp(2.35rem, min(8.6vw, 4.6dvh), 3.25rem);
+    --result-rank-number-width: clamp(3.25rem, 13vw, 4.6rem);
+    --result-completion-gap: clamp(0.38rem, 1.6vw, 0.7rem);
+    --result-completion-padding-top: var(--result-metrics-padding-top);
+    --result-completion-text-size: clamp(0.66rem, min(2.5vw, 1.65dvh), 0.88rem);
+    --result-completion-button-size: clamp(0.82rem, min(3.1vw, 1.95dvh), 1.04rem);
+  }
+
+  .result-panels--ranked {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  }
+
+  .result-completion-content {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .result-completion-copy {
+    flex: 1 1 100%;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .ready-warmup-shell {
+    --warmup-card-width: clamp(18rem, 86vw, 34rem);
+    --warmup-card-padding: clamp(1.1rem, 4vw, 1.9rem);
+    --warmup-card-gap: clamp(0.8rem, 3vw, 1.2rem);
+  }
+
+  .settings-shell {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .settings-sidebar {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "logo reset"
+      "nav nav";
+    align-items: center;
+    border-right: 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .settings-sidebar::after {
     display: none;
   }
 
-  .result-layout {
-    grid-template-rows: clamp(2.8rem, 7dvh, 4rem) minmax(0, 1fr) auto;
+  .settings-sidebar-logo {
+    grid-area: logo;
   }
 
-  .result-footer {
-    flex-direction: column;
-    gap: var(--space-1);
+  .settings-nav {
+    grid-area: nav;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .settings-sidebar-actions {
+    grid-area: reset;
+    justify-self: end;
+  }
+
+  .settings-media-panel {
+    grid-template-columns: 1fr;
+    overflow: auto;
+  }
+
+  .ready-warmup-content {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+  }
+
+  .ready-warmup-icon {
+    order: -1;
+  }
+
+  .ready-warmup-dots {
+    justify-content: center;
   }
 }
 

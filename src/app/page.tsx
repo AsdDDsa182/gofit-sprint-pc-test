@@ -57,7 +57,7 @@ const COPY = {
   endChallenge: "\ucc4c\ub9b0\uc9c0 \uc885\ub8cc",
   currentRank: "\ud604\uc7ac \uc21c\uc704",
   rankSuffix: "\uc704",
-  topFiveRanking: "TOP 5 RANKING",
+  topTwentyRanking: "TOP 20 RANKING",
   settingsTitle: "\uc124\uc815 \ud654\uba74",
   challengeSettings: "\ucc4c\ub9b0\uc9c0 \uc124\uc815",
   idleScreenSettings: "\ub300\uae30\ud654\uba74 \uc124\uc815",
@@ -101,13 +101,13 @@ const SECOND_SUFFIX = "\ucd08";
 const DEFAULT_TARGET_TIME = 30;
 const DEFAULT_TARGET_DISTANCE = 100;
 const RESULT_AUTO_RETURN_SECONDS = 20;
-const RESULT_AUTO_RETURN_ENABLED = false;
 const RANKING_STORAGE_KEY = "gofit-sprint.records.v1";
-const RANKING_LIMIT = 10;
-const VISIBLE_RANKING_LIMIT = 5;
+const RANKING_LIMIT = 20;
+const VISIBLE_RANKING_LIMIT = 20;
+const RANKING_ROW_ANIMATION_LIMIT = 8;
 const IDLE_SCREEN_TIMEOUT_MS = 30000;
 const SENSOR_DETECTED_CONFIRMATION_MS = 2000;
-const READY_HOLD_MS = 2000;
+const READY_HOLD_MS = 4000;
 // Later replace this mock signal with the first valid RUNN sensor payload.
 const MOCK_SENSOR_DETECTED = true;
 const MOCK_SENSOR_DETECTION_DELAY_MS = 1000;
@@ -875,10 +875,6 @@ export default function Home() {
 
     setResultCountdown(RESULT_AUTO_RETURN_SECONDS);
 
-    if (!RESULT_AUTO_RETURN_ENABLED) {
-      return;
-    }
-
     const countdownTimer = window.setInterval(() => {
       setResultCountdown((current) => Math.max(0, current - 1));
     }, 1000);
@@ -1367,26 +1363,26 @@ function SettingsView({
         </button>
 
         {pendingSettingsChange ? (
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-[var(--color-bg)] px-8">
-            <div className="w-full max-w-xl rounded-[2rem] border border-[var(--color-brand-yellow)] bg-[var(--color-panel)] p-8 text-center">
-              <p className="text-4xl font-black">{confirmationTitle}</p>
-              <p className="mt-5 text-xl font-bold text-neutral-200">
+          <div className="settings-confirmation-layer absolute inset-0 z-10 flex items-center justify-center bg-[var(--color-bg)] px-8">
+            <div className="settings-confirmation-card w-full max-w-xl rounded-[2rem] border border-[var(--color-brand-yellow)] bg-[var(--color-panel)] p-8 text-center">
+              <p className="settings-confirmation-title text-4xl font-black">{confirmationTitle}</p>
+              <p className="settings-confirmation-warning mt-5 text-xl font-bold text-neutral-200">
                 {confirmationWarning}
               </p>
-              <p className="mt-2 text-base font-bold text-neutral-500">
+              <p className="settings-confirmation-detail mt-2 text-base font-bold text-neutral-500">
                 {confirmationDetail}
               </p>
-              <div className="mt-8 grid grid-cols-2 gap-4">
+              <div className="settings-confirmation-actions mt-8 grid grid-cols-2 gap-4">
                 <button
                   type="button"
-                  className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel-muted)] px-6 py-4 text-2xl font-black text-white"
+                  className="settings-confirmation-button rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel-muted)] px-6 py-4 text-2xl font-black text-white"
                   onClick={onCancelSettingsChange}
                 >
                   {COPY.cancel}
                 </button>
                 <button
                   type="button"
-                  className="rounded-2xl border border-[var(--color-brand-yellow)] bg-[var(--color-brand-yellow)] px-6 py-4 text-2xl font-black text-black"
+                  className="settings-confirmation-button rounded-2xl border border-[var(--color-brand-yellow)] bg-[var(--color-brand-yellow)] px-6 py-4 text-2xl font-black text-black"
                   onClick={onConfirmSettingsChange}
                 >
                   {confirmationAction}
@@ -1404,7 +1400,7 @@ function SettingsView({
             height={100}
             priority
             draggable={false}
-            className="mb-8 h-auto w-32"
+            className="settings-sidebar-logo mb-8 h-auto w-32"
           />
 
           <nav className="settings-nav grid gap-3">
@@ -1428,13 +1424,23 @@ function SettingsView({
             </SettingsCategoryButton>
           </nav>
 
-          <button
-            type="button"
-            className="settings-reset-button mt-auto rounded-2xl border border-[var(--color-line)] bg-[var(--color-bg)] px-4 py-3 text-sm font-black text-neutral-200"
-            onClick={onRequestReset}
-          >
-            {COPY.resetSettings}
-          </button>
+          <div className="settings-sidebar-actions mt-auto grid gap-3">
+            <button
+              type="button"
+              className="settings-sidebar-save-button rounded-2xl border border-[var(--color-brand-yellow)] bg-[var(--color-brand-yellow)] px-4 py-3 text-sm font-black text-black"
+              onClick={onSave}
+            >
+              {COPY.saveSettings}
+            </button>
+
+            <button
+              type="button"
+              className="settings-reset-button rounded-2xl border border-[var(--color-line)] bg-[var(--color-bg)] px-4 py-3 text-sm font-black text-neutral-200"
+              onClick={onRequestReset}
+            >
+              {COPY.resetSettings}
+            </button>
+          </div>
         </aside>
 
         <div className="settings-body flex min-h-0 flex-col px-7 py-5">
@@ -1450,12 +1456,12 @@ function SettingsView({
           </header>
 
           {activeCategory === "challenge" ? (
-            <div className="flex min-h-0 flex-1 flex-col">
-              <div className="mb-4">
-                <p className="mb-2 text-base font-black text-neutral-200">
+            <div className="settings-challenge-panel flex min-h-0 flex-1 flex-col">
+              <div className="settings-field mb-4">
+                <p className="settings-field-label mb-2 text-base font-black text-neutral-200">
                   {COPY.challengeType}
                 </p>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="settings-option-grid settings-option-grid--type grid grid-cols-2 gap-3">
                   <OptionButton
                     isSelected={draftType === "distance"}
                     onClick={() => onDraftTypeChange("distance")}
@@ -1472,11 +1478,11 @@ function SettingsView({
               </div>
 
               {draftType === "distance" ? (
-                <div>
-                  <p className="mb-2 text-base font-black text-neutral-200">
+                <div className="settings-field">
+                  <p className="settings-field-label mb-2 text-base font-black text-neutral-200">
                     {COPY.distanceOptions}
                   </p>
-                  <div className="grid grid-cols-5 gap-3">
+                  <div className="settings-option-grid settings-option-grid--distance grid grid-cols-5 gap-3">
                     {DISTANCE_OPTIONS.map((option) => (
                       <OptionButton
                         key={option}
@@ -1494,7 +1500,7 @@ function SettingsView({
                   </div>
                   <input
                     aria-label={COPY.customDistance}
-                    className="mt-3 w-full rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel)] px-5 py-3 text-xl font-black text-white outline-none placeholder:text-neutral-600 focus:border-[var(--color-brand-yellow)]"
+                    className="settings-custom-input mt-3 w-full rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel)] px-5 py-3 text-xl font-black text-white outline-none placeholder:text-neutral-600 focus:border-[var(--color-brand-yellow)]"
                     inputMode="numeric"
                     value={customDraftDistance}
                     onChange={(event) =>
@@ -1505,11 +1511,11 @@ function SettingsView({
                   />
                 </div>
               ) : (
-                <div>
-                  <p className="mb-2 text-base font-black text-neutral-200">
+                <div className="settings-field">
+                  <p className="settings-field-label mb-2 text-base font-black text-neutral-200">
                     {COPY.timeOptions}
                   </p>
-                  <div className="grid grid-cols-4 gap-3">
+                  <div className="settings-option-grid settings-option-grid--time grid grid-cols-4 gap-3">
                     {TIME_OPTIONS.map((option) => (
                       <OptionButton
                         key={option}
@@ -1526,7 +1532,7 @@ function SettingsView({
                   </div>
                   <input
                     aria-label={COPY.customTime}
-                    className="mt-3 w-full rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel)] px-5 py-3 text-xl font-black text-white outline-none placeholder:text-neutral-600 focus:border-[var(--color-brand-yellow)]"
+                    className="settings-custom-input mt-3 w-full rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel)] px-5 py-3 text-xl font-black text-white outline-none placeholder:text-neutral-600 focus:border-[var(--color-brand-yellow)]"
                     inputMode="decimal"
                     value={customDraftTime}
                     onChange={(event) =>
@@ -1538,13 +1544,6 @@ function SettingsView({
                 </div>
               )}
 
-              <button
-                type="button"
-                className="mt-auto w-full rounded-2xl border border-[var(--color-brand-yellow)] bg-[var(--color-brand-yellow)] px-6 py-3 text-center text-2xl font-black text-black"
-                onClick={onSave}
-              >
-                {COPY.saveSettings}
-              </button>
             </div>
           ) : activeCategory === "idle" ? (
             <SettingsMediaPanel
@@ -1553,7 +1552,6 @@ function SettingsView({
               media={idleScreenMedia}
               onMediaChange={onIdleMediaChange}
               onMediaRemove={onIdleMediaRemove}
-              onSave={onClose}
               onToggle={onIdleScreenToggle}
               title={COPY.idleMediaSettings}
               useLabel={COPY.idleScreenUse}
@@ -1565,7 +1563,6 @@ function SettingsView({
               media={challengeScreenMedia}
               onMediaChange={onChallengeMediaChange}
               onMediaRemove={onChallengeMediaRemove}
-              onSave={onClose}
               onToggle={onChallengeMediaToggle}
               title={COPY.challengeMediaSettings}
               useLabel={COPY.challengeMediaUse}
@@ -1591,7 +1588,6 @@ function SettingsMediaPanel({
   media,
   onMediaChange,
   onMediaRemove,
-  onSave,
   onToggle,
   title,
   useLabel,
@@ -1601,7 +1597,6 @@ function SettingsMediaPanel({
   media: LocalMediaState | null;
   onMediaChange: (event: ChangeEvent<HTMLInputElement>) => void;
   onMediaRemove: () => void;
-  onSave: () => void;
   onToggle: (value: boolean) => void;
   title: string;
   useLabel: string;
@@ -1652,23 +1647,23 @@ function SettingsMediaPanel({
       </div>
 
       <div className="settings-media-info flex min-h-0 flex-col rounded-3xl border border-[var(--color-line)] bg-[var(--color-panel)] p-4">
-        <p className="text-lg font-black text-neutral-300">{COPY.mediaFile}</p>
-        <p className="mt-2 break-all text-xl font-black text-white">
+        <p className="settings-media-label text-lg font-black text-neutral-300">{COPY.mediaFile}</p>
+        <p className="settings-media-name mt-2 break-all text-xl font-black text-white">
           {media?.fileName ?? COPY.noMediaSelected}
         </p>
         {media ? (
-          <p className="mt-2 text-base font-bold text-neutral-400">
+          <p className="settings-media-description mt-2 text-base font-bold text-neutral-400">
             {formatFileSize(media.fileSize)}
             {" \u00b7 "}
             {media.fileType}
           </p>
         ) : (
-          <p className="mt-2 text-base font-bold text-neutral-400">
+          <p className="settings-media-description mt-2 text-base font-bold text-neutral-400">
             {COPY.localMediaHint}
           </p>
         )}
 
-        <div className="my-4 h-px bg-[var(--color-line)]" />
+        <div className="settings-media-divider my-4 h-px bg-[var(--color-line)]" />
 
         <ToggleSetting
           checked={isEnabled}
@@ -1679,18 +1674,11 @@ function SettingsMediaPanel({
 
         {children ? (
           <>
-            <div className="my-4 h-px bg-[var(--color-line)]" />
+            <div className="settings-media-divider my-4 h-px bg-[var(--color-line)]" />
             {children}
           </>
         ) : null}
 
-        <button
-          type="button"
-          className="mt-auto w-full rounded-2xl border border-[var(--color-brand-yellow)] bg-[var(--color-brand-yellow)] px-6 py-3 text-center text-2xl font-black text-black"
-          onClick={onSave}
-        >
-          {COPY.saveSettings}
-        </button>
       </div>
     </div>
   );
@@ -1708,10 +1696,10 @@ function ToggleSetting({
   onChange: (value: boolean) => void;
 }) {
   return (
-    <div className="flex min-w-0 items-center justify-between gap-5">
-      <div className="min-w-0">
-        <p className="text-xl font-black">{label}</p>
-        <p className="mt-1 text-sm font-bold text-neutral-500">
+    <div className="settings-toggle-row flex min-w-0 items-center justify-between gap-5">
+      <div className="settings-toggle-copy min-w-0">
+        <p className="settings-toggle-label text-xl font-black">{label}</p>
+        <p className="settings-toggle-description mt-1 text-sm font-bold text-neutral-500">
           {description}
         </p>
       </div>
@@ -1876,6 +1864,7 @@ function StableRunningMetricText({
       className="running-metric"
       style={
         {
+          "--running-metric-units": reservedMetricWidth,
           "--running-metric-width": `${reservedMetricWidth}em`,
         } as CSSProperties
       }
@@ -1920,11 +1909,8 @@ function ResultView({
     session.challengeType === "time"
       ? formatMeters(session.distance)
       : formatSeconds(session.elapsedTime, 2);
-  const rankLabel =
-    rankingSnapshot?.currentRank === null || !rankingSnapshot
-      ? "-"
-      : `${rankingSnapshot.currentRank}${COPY.rankSuffix}`;
   const currentRank = rankingSnapshot?.currentRank ?? null;
+  const isNewRecord = currentRank === 1;
   const challengeMetricLabel =
     session.challengeType === "time"
       ? "\ucc4c\ub9b0\uc9c0 \uc2dc\uac04"
@@ -1935,22 +1921,11 @@ function ResultView({
       : formatMeters(session.targetDistance ?? session.distance);
   const recordMetricLabel =
     session.challengeType === "time" ? COPY.finalRecord : COPY.record;
+  const resultScoreUnits = getMetricTextWidthUnits(resultValue);
 
   return (
     <section className="result-arena result-shell fixed inset-0 text-white">
       <div className="result-layout relative z-10 mx-auto grid h-full">
-        <header className="flex shrink-0 items-center justify-between">
-          <Image
-            src={LOGO_SRC}
-            alt={LOGO_ALT}
-            width={250}
-            height={100}
-            priority
-            draggable={false}
-            className="result-logo h-auto"
-          />
-        </header>
-
         <div
           className={`result-panels grid min-h-0 items-stretch ${
             rankingSnapshot ? "result-panels--ranked" : "result-panels--solo"
@@ -1971,15 +1946,19 @@ function ResultView({
             </div>
 
             <div className="result-score-main text-center">
-              <p className="font-score result-score-glow font-black italic leading-none tracking-normal">
+              <p
+                className="font-score result-score-glow font-black italic leading-none tracking-normal"
+                style={
+                  {
+                    "--result-score-units": resultScoreUnits,
+                  } as CSSProperties
+                }
+              >
                 <MetricText value={resultValue} unitClassName="result-score-unit" />
               </p>
-              {rankingSnapshot ? (
-                <p className="result-rank-pill mx-auto inline-flex items-center rounded-full border border-[var(--color-brand-yellow)] bg-black/50 font-black text-white">
-                  <span>{COPY.currentRank}</span>
-                  <span className="result-rank-value text-[var(--color-brand-yellow)]">
-                    <MetricText value={rankLabel} />
-                  </span>
+              {isNewRecord ? (
+                <p className="result-record-badge mx-auto inline-flex items-center rounded-full border border-[var(--color-brand-yellow)] bg-black/50 font-black text-[var(--color-brand-yellow)]">
+                  <span className="font-display">NEW RECORD</span>
                 </p>
               ) : null}
             </div>
@@ -1996,6 +1975,12 @@ function ResultView({
                 value={resultValue}
               />
             </div>
+            {!rankingSnapshot ? (
+              <ResultCompletionControls
+                countdown={countdown}
+                onRestart={onRestart}
+              />
+            ) : null}
           </div>
 
           {rankingSnapshot ? (
@@ -2008,7 +1993,7 @@ function ResultView({
                   strokeWidth={1.8}
                 />
                 <p className="font-display result-ranking-title font-black italic text-white">
-                  {COPY.topFiveRanking}
+                  {COPY.topTwentyRanking}
                 </p>
               </div>
               <ResultRankingRows
@@ -2016,38 +2001,50 @@ function ResultView({
                 records={rankingSnapshot.topRecords}
                 session={session}
               />
+              <ResultCompletionControls
+                countdown={countdown}
+                onRestart={onRestart}
+              />
             </aside>
           ) : null}
         </div>
-
-        <footer className="result-footer flex shrink-0 items-center justify-center">
-          <p className="flex items-center font-bold text-neutral-300">
-            <Clock
-              aria-hidden="true"
-              className="text-neutral-300"
-              size={27}
-              strokeWidth={1.8}
-            />
-            {RESULT_AUTO_RETURN_ENABLED ? (
-              <span>
-                {countdown}
-                {SECOND_SUFFIX}
-                {" \ud6c4 \uba54\uc778 \ud654\uba74\uc73c\ub85c \ub3cc\uc544\uac11\ub2c8\ub2e4"}
-              </span>
-            ) : (
-              <span>{"\uc644\ub8cc\ub97c \ub204\ub974\uba74 \uba54\uc778 \ud654\uba74\uc73c\ub85c \ub3cc\uc544\uac11\ub2c8\ub2e4"}</span>
-            )}
-          </p>
-          <button
-            type="button"
-            className="result-complete-button rounded-2xl border border-[var(--color-brand-yellow)] bg-[var(--color-brand-yellow)] font-black text-black"
-            onClick={onRestart}
-          >
-            {COPY.complete}
-          </button>
-        </footer>
       </div>
     </section>
+  );
+}
+
+function ResultCompletionControls({
+  countdown,
+  onRestart,
+}: {
+  countdown: number;
+  onRestart: () => void;
+}) {
+  return (
+    <div className="result-completion">
+      <div className="result-completion-content">
+        <p className="result-completion-copy flex items-center font-bold text-neutral-300">
+          <Clock
+            aria-hidden="true"
+            className="text-neutral-300"
+            size={27}
+            strokeWidth={1.8}
+          />
+          <span>
+            {countdown}
+            {SECOND_SUFFIX}
+            {" \ud6c4 \uba54\uc778 \ud654\uba74\uc73c\ub85c \ub3cc\uc544\uac11\ub2c8\ub2e4"}
+          </span>
+        </p>
+        <button
+          type="button"
+          className="result-completion-button rounded-2xl border border-[var(--color-brand-yellow)] bg-[var(--color-brand-yellow)] font-black text-black"
+          onClick={onRestart}
+        >
+          {COPY.complete}
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -2064,13 +2061,28 @@ function ResultMetric({
     <div className="result-metric flex min-w-0 items-center">
       <span className="result-metric-icon shrink-0">{icon}</span>
       <span className="min-w-0">
-        <p className="text-base font-bold text-neutral-400">{label}</p>
+        <p className="result-metric-label font-bold text-neutral-400">{label}</p>
         <p className="result-metric-value mt-1 truncate font-black text-white">
           <MetricText value={value} />
         </p>
       </span>
     </div>
   );
+}
+
+function getMetricTextWidthUnits(value: string) {
+  const match = value.match(/^(\d+(?:\.\d+)?)(.*)$/);
+
+  if (!match) {
+    return Math.max(value.length * 0.72, 1);
+  }
+
+  const [, number, unit] = match;
+  const digitWidth = number.replace(".", "").length * 0.72;
+  const decimalWidth = number.includes(".") ? 0.28 : 0;
+  const unitWidth = unit ? Math.max(unit.length * 0.44, 0.44) : 0;
+
+  return Math.max(digitWidth + decimalWidth + unitWidth, 1);
 }
 
 function MetricText({
@@ -2111,6 +2123,10 @@ function formatRankingSessionValue(session: MachineSession) {
   return session.challengeType === "distance"
     ? formatSeconds(session.elapsedTime, 2)
     : formatMeters(session.distance);
+}
+
+function getRankingRowDelay(index: number) {
+  return `${820 + Math.min(index, RANKING_ROW_ANIMATION_LIMIT) * 70}ms`;
 }
 
 function ResultRankingRows({
@@ -2164,7 +2180,7 @@ function CurrentRankingRow({
       className="result-ranking-current result-ranking-row ranking-row--you"
       style={
         {
-          "--ranking-row-delay": `${820 + VISIBLE_RANKING_LIMIT * 70}ms`,
+          "--ranking-row-delay": getRankingRowDelay(VISIBLE_RANKING_LIMIT),
         } as CSSProperties
       }
     >
@@ -2185,7 +2201,7 @@ function EmptyRankingRow({ index, rank }: { index: number; rank: number }) {
       className="ranking-row result-ranking-row ranking-row--empty"
       style={
         {
-          "--ranking-row-delay": `${820 + index * 70}ms`,
+          "--ranking-row-delay": getRankingRowDelay(index),
         } as CSSProperties
       }
     >
@@ -2217,7 +2233,7 @@ function ResultRankingRow({
       className={`ranking-row result-ranking-row ${rankTheme}`}
       style={
         {
-          "--ranking-row-delay": `${820 + index * 70}ms`,
+          "--ranking-row-delay": getRankingRowDelay(index),
         } as CSSProperties
       }
     >
