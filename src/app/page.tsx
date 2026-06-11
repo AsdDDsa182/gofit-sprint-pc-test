@@ -1487,12 +1487,8 @@ function SettingsView({
   return (
     <section
       className="settings-overlay fixed inset-0 z-30 flex items-center justify-center bg-[var(--color-bg)] text-white"
-      onClick={onClose}
     >
-      <div
-        className="settings-shell relative grid w-full rounded-[2rem] border border-[var(--color-line)]"
-        onClick={(event) => event.stopPropagation()}
-      >
+      <div className="settings-shell relative grid w-full rounded-[2rem] border border-[var(--color-line)]">
         <button
           type="button"
           aria-label={COPY.closeSettings}
