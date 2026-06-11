@@ -99,6 +99,7 @@ const COPY = {
   sensorChecking: "\uc13c\uc11c \uac10\uc9c0\uc911",
   sensorDetected: "\uc13c\uc11c \uac10\uc9c0\uc644\ub8cc",
   returningHome: "\uba54\uc778 \ud654\uba74\uc73c\ub85c \ub3cc\uc544\uac00\ub294\uc911...",
+  loading: "LOADING",
 } as const;
 
 const SECOND_SUFFIX = "\ucd08";
@@ -111,8 +112,10 @@ const VISIBLE_RANKING_LIMIT = 20;
 const CURRENT_RANKING_LIMIT = 200;
 const RANKING_ROW_ANIMATION_LIMIT = 8;
 const IDLE_SCREEN_TIMEOUT_MS = 30000;
-const SENSOR_DETECTED_CONFIRMATION_MS = 2000;
+const SENSOR_DETECTED_CONFIRMATION_MS = 4000;
 const READY_HOLD_MS = 4000;
+const APP_BOOT_MIN_MS = 600;
+const APP_BOOT_MAX_MS = 1200;
 // Later replace this mock signal with the first valid RUNN sensor payload.
 const MOCK_SENSOR_DETECTED = true;
 const MOCK_SENSOR_DETECTION_DELAY_MS = 1000;
@@ -167,6 +170,44 @@ function preloadBrandLogo(timeoutMs = 1500) {
     if (image.complete) {
       finishWithCleanup();
     }
+  });
+}
+
+function waitForFonts(timeoutMs = 1000) {
+  return new Promise<void>((resolve) => {
+    if (typeof document === "undefined") {
+      resolve();
+      return;
+    }
+
+    const fontReady = document.fonts?.ready;
+    if (!fontReady) {
+      resolve();
+      return;
+    }
+
+    let isSettled = false;
+
+    const finish = () => {
+      if (isSettled) {
+        return;
+      }
+
+      isSettled = true;
+      resolve();
+    };
+
+    const timeout = window.setTimeout(finish, timeoutMs);
+
+    fontReady
+      .then(() => {
+        window.clearTimeout(timeout);
+        finish();
+      })
+      .catch(() => {
+        window.clearTimeout(timeout);
+        finish();
+      });
   });
 }
 
@@ -350,6 +391,7 @@ function saveChallengeRecord(session: MachineSession): RankingSnapshot {
 }
 
 export default function Home() {
+  const [isBooting, setIsBooting] = useState(true);
   const [stage, setStage] = useState<GameStage>("setup");
   const [nickname, setNickname] = useState("");
   const [config, setConfig] = useState<ChallengeConfig>(DEFAULT_CONFIG);
@@ -412,6 +454,30 @@ export default function Home() {
         CURRENT_RANKING_LIMIT,
       )
     : [];
+
+  useEffect(() => {
+    let isCancelled = false;
+
+    async function prepareInitialScreen() {
+      await Promise.all([
+        wait(APP_BOOT_MIN_MS),
+        Promise.race([
+          Promise.all([waitForFonts(), preloadBrandLogo(1000)]),
+          wait(APP_BOOT_MAX_MS),
+        ]),
+      ]);
+
+      if (!isCancelled) {
+        setIsBooting(false);
+      }
+    }
+
+    void prepareInitialScreen();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, []);
 
   function startChallenge() {
     if (!canStart) {
@@ -972,7 +1038,11 @@ export default function Home() {
 
   return (
     <main className="app-root relative isolate overflow-hidden bg-[var(--color-bg)] text-white antialiased">
-      <div className="app-content relative z-10">
+      {isBooting ? (
+        <AppBootScreen />
+      ) : (
+        <>
+          <div className="app-content relative z-10">
         {canEndChallenge ? (
           <button
             type="button"
@@ -1122,12 +1192,33 @@ export default function Home() {
           onRestart={returnToHomeWithLoading}
         />
       ) : null}
-      </div>
-      {isIdleScreenVisible ? (
-        <IdleScreen media={idleScreenMedia} onDismiss={() => setIsIdleScreenVisible(false)} />
-      ) : null}
-      {isReturningHome ? <ReturningHomeOverlay /> : null}
+          </div>
+          {isIdleScreenVisible ? (
+            <IdleScreen
+              media={idleScreenMedia}
+              onDismiss={() => setIsIdleScreenVisible(false)}
+            />
+          ) : null}
+          {isReturningHome ? <ReturningHomeOverlay /> : null}
+        </>
+      )}
     </main>
+  );
+}
+
+function AppBootScreen() {
+  return (
+    <section
+      aria-live="polite"
+      className="app-boot-screen flex items-center justify-center text-center"
+    >
+      <div className="app-boot-content grid justify-items-center">
+        <p className="app-boot-label font-display font-black">
+          {COPY.loading}
+        </p>
+        <div className="app-boot-line" aria-hidden="true" />
+      </div>
+    </section>
   );
 }
 
