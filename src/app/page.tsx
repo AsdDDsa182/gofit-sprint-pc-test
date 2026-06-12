@@ -115,7 +115,8 @@ const IDLE_SCREEN_TIMEOUT_MS = 30000;
 const SENSOR_DETECTED_CONFIRMATION_MS = 4000;
 const READY_HOLD_MS = 4000;
 const APP_BOOT_MIN_MS = 600;
-const APP_BOOT_MAX_MS = 1200;
+const APP_BOOT_MAX_MS = 2200;
+const FONT_BOOT_TIMEOUT_MS = 1800;
 // Later replace this mock signal with the first valid RUNN sensor payload.
 const MOCK_SENSOR_DETECTED = true;
 const MOCK_SENSOR_DETECTION_DELAY_MS = 1000;
@@ -173,15 +174,14 @@ function preloadBrandLogo(timeoutMs = 1500) {
   });
 }
 
-function waitForFonts(timeoutMs = 1000) {
+function waitForFonts(timeoutMs = FONT_BOOT_TIMEOUT_MS) {
   return new Promise<void>((resolve) => {
     if (typeof document === "undefined") {
       resolve();
       return;
     }
 
-    const fontReady = document.fonts?.ready;
-    if (!fontReady) {
+    if (!document.fonts) {
       resolve();
       return;
     }
@@ -198,8 +198,30 @@ function waitForFonts(timeoutMs = 1000) {
     };
 
     const timeout = window.setTimeout(finish, timeoutMs);
+    const requestedFontLoads = [
+      document.fonts.load(
+        "900 1rem Orbitron",
+        "GOFIT SPRINT READY GO FINISH YOUR SCORE TOP 5 RANKING 0123456789.0m",
+      ),
+      document.fonts.load(
+        "800 1rem Orbitron",
+        "GOFIT SPRINT READY GO FINISH YOUR SCORE TOP 5 RANKING 0123456789.0m",
+      ),
+      document.fonts.load(
+        "700 1rem Orbitron",
+        "GOFIT SPRINT READY GO FINISH YOUR SCORE TOP 5 RANKING 0123456789.0m",
+      ),
+      document.fonts.load(
+        "900 1rem Pretendard",
+        "\ucc38\uac00\uc790\uba85\uc744 \uc785\ub825\ud574\uc8fc\uc138\uc694 \uc900\ube44\ud558\uae30 \uc124\uc815 \ud604\uc7ac \uc21c\uc704 \ucd5c\uc885 \uae30\ub85d",
+      ),
+      document.fonts.load(
+        "700 1rem Pretendard",
+        "\ucc38\uac00\uc790\uba85\uc744 \uc785\ub825\ud574\uc8fc\uc138\uc694 \uc900\ube44\ud558\uae30 \uc124\uc815 \ud604\uc7ac \uc21c\uc704 \ucd5c\uc885 \uae30\ub85d",
+      ),
+    ];
 
-    fontReady
+    Promise.all([...requestedFontLoads, document.fonts.ready])
       .then(() => {
         window.clearTimeout(timeout);
         finish();
@@ -1213,9 +1235,7 @@ function AppBootScreen() {
       className="app-boot-screen flex items-center justify-center text-center"
     >
       <div className="app-boot-content grid justify-items-center">
-        <p className="app-boot-label font-display font-black">
-          {COPY.loading}
-        </p>
+        <p className="app-boot-label font-black">{COPY.loading}</p>
         <div className="app-boot-line" aria-hidden="true" />
       </div>
     </section>
