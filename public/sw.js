@@ -1,4 +1,4 @@
-const CACHE_NAME = "gofit-sprint-v5";
+const CACHE_NAME = "gofit-sprint-v6";
 const CORE_ASSETS = [
   "/manifest.webmanifest",
   "/brand/gofit-sprint-logo.png",
@@ -35,12 +35,6 @@ self.addEventListener("activate", (event) => {
         )
       )
       .then(() => self.clients.claim())
-      .then(() => self.clients.matchAll({ type: "window" }))
-      .then((clients) =>
-        clients.forEach((client) =>
-          client.postMessage({ type: "GOFIT_SW_UPDATED" })
-        )
-      )
   );
 });
 
