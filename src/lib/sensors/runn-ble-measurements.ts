@@ -22,7 +22,7 @@ export type RunnPartialSample = {
 function applySpeedDeadband(speedKph: number) {
   const rawSpeedKph = Math.max(0, speedKph);
   const speedKphForDistance =
-    rawSpeedKph < SPEED_DEADBAND_KPH ? 0 : rawSpeedKph;
+    rawSpeedKph <= SPEED_DEADBAND_KPH ? 0 : rawSpeedKph;
 
   return {
     speedKph: speedKphForDistance,
