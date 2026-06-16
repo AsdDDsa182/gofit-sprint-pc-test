@@ -132,6 +132,9 @@ const COPY = {
   sensorClearPreferred: "\uace0\uc815 \ud574\uc81c",
   sensorRawSpeed: "\uc6d0\ubcf8 \uc18d\ub3c4",
   sensorTotalDistance: "\uc13c\uc11c \ub204\uc801\uac70\ub9ac",
+  sensorDistanceSource: "\uac70\ub9ac \uc18c\uc2a4",
+  sensorFtmsDistance: "FTMS \ub204\uc801\uac70\ub9ac",
+  sensorRscDistance: "RSC \ub204\uc801\uac70\ub9ac",
   sensorPreferredRequired:
     "\uc124\uc815\uc5d0\uc11c RUNN \uc13c\uc11c\ub97c \uba3c\uc800 \uac80\uc0c9\ud558\uace0 \uace0\uc815\ud574\uc8fc\uc138\uc694.",
   sensorWaitingDevices: "\uc2a4\uce94\ud558\uba74 RUNN \uc13c\uc11c\uac00 \uc5ec\uae30\uc5d0 \ud45c\uc2dc\ub429\ub2c8\ub2e4",
@@ -423,10 +426,25 @@ function formatSensorRawSpeed(sample: RunnSensorSample | null) {
 }
 
 function formatSensorTotalDistance(sample: RunnSensorSample | null) {
-  return typeof sample?.totalDistanceMeters === "number" &&
-    Number.isFinite(sample.totalDistanceMeters)
-    ? `${sample.totalDistanceMeters.toFixed(1)}m`
+  return formatSensorDistanceValue(sample?.totalDistanceMeters);
+}
+
+function formatSensorDistanceValue(value: number | null | undefined) {
+  return typeof value === "number" && Number.isFinite(value)
+    ? `${value.toFixed(1)}m`
     : "-";
+}
+
+function formatSensorDistanceSource(sample: RunnSensorSample | null) {
+  if (sample?.totalDistanceSource === "ftms") {
+    return "FTMS";
+  }
+
+  if (sample?.totalDistanceSource === "rsc") {
+    return "RSC";
+  }
+
+  return "-";
 }
 
 function formatNullableSensorValue(value: number | null | undefined, suffix: string) {
@@ -2247,36 +2265,6 @@ function SensorConnectionPanel({
         </div>
       </div>
 
-      <div className="sensor-metric-grid mt-5 grid grid-cols-3 gap-3">
-        <SensorMetric label={COPY.sensorStatus} value={formatSensorStatus(sensorSnapshot)} />
-        <SensorMetric label={COPY.sensorDevice} value={formatSensorDeviceName(sensorSnapshot)} />
-        <SensorMetric
-          label={COPY.sensorPreferred}
-          value={preferredSensor ? formatSensorDevice(preferredSensor) : COPY.sensorNoPreferred}
-        />
-        <SensorMetric label={COPY.sensorLastSignal} value={formatSensorSignalAge(sample)} />
-        <SensorMetric label={COPY.sensorSpeed} value={formatSensorSpeed(sample)} />
-        <SensorMetric label={COPY.sensorRawSpeed} value={formatSensorRawSpeed(sample)} />
-        <SensorMetric
-          label={COPY.sensorIncline}
-          value={formatNullableSensorValue(sample?.inclineGrade, "%")}
-        />
-        <SensorMetric
-          label={COPY.sensorCadence}
-          value={formatNullableSensorValue(sample?.cadence, " spm")}
-        />
-        <SensorMetric
-          label={COPY.sensorTotalDistance}
-          value={formatSensorTotalDistance(sample)}
-        />
-      </div>
-
-      {sensorSnapshot.errorMessage ? (
-        <p className="sensor-error mt-4 rounded-2xl border border-[var(--color-danger)] bg-[var(--color-danger-bg)] px-5 py-4 text-base font-bold text-red-100">
-          {sensorSnapshot.errorMessage}
-        </p>
-      ) : null}
-
       <div className="sensor-device-list mt-5 rounded-3xl border border-[var(--color-line)] bg-[var(--color-panel)] p-5">
         <div className="flex items-center justify-between gap-4">
           <p className="text-lg font-black text-neutral-200">
@@ -2328,6 +2316,48 @@ function SensorConnectionPanel({
           </p>
         )}
       </div>
+
+      <div className="sensor-metric-grid mt-5 grid grid-cols-3 gap-3">
+        <SensorMetric label={COPY.sensorStatus} value={formatSensorStatus(sensorSnapshot)} />
+        <SensorMetric label={COPY.sensorDevice} value={formatSensorDeviceName(sensorSnapshot)} />
+        <SensorMetric
+          label={COPY.sensorPreferred}
+          value={preferredSensor ? formatSensorDevice(preferredSensor) : COPY.sensorNoPreferred}
+        />
+        <SensorMetric label={COPY.sensorLastSignal} value={formatSensorSignalAge(sample)} />
+        <SensorMetric label={COPY.sensorSpeed} value={formatSensorSpeed(sample)} />
+        <SensorMetric label={COPY.sensorRawSpeed} value={formatSensorRawSpeed(sample)} />
+        <SensorMetric
+          label={COPY.sensorIncline}
+          value={formatNullableSensorValue(sample?.inclineGrade, "%")}
+        />
+        <SensorMetric
+          label={COPY.sensorCadence}
+          value={formatNullableSensorValue(sample?.cadence, " spm")}
+        />
+        <SensorMetric
+          label={COPY.sensorTotalDistance}
+          value={formatSensorTotalDistance(sample)}
+        />
+        <SensorMetric
+          label={COPY.sensorDistanceSource}
+          value={formatSensorDistanceSource(sample)}
+        />
+        <SensorMetric
+          label={COPY.sensorFtmsDistance}
+          value={formatSensorDistanceValue(sample?.ftmsTotalDistanceMeters)}
+        />
+        <SensorMetric
+          label={COPY.sensorRscDistance}
+          value={formatSensorDistanceValue(sample?.rscTotalDistanceMeters)}
+        />
+      </div>
+
+      {sensorSnapshot.errorMessage ? (
+        <p className="sensor-error mt-4 rounded-2xl border border-[var(--color-danger)] bg-[var(--color-danger-bg)] px-5 py-4 text-base font-bold text-red-100">
+          {sensorSnapshot.errorMessage}
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { BleClient, ScanMode } from "@capacitor-community/bluetooth-le";
 import type { BleDevice, ScanResult } from "@capacitor-community/bluetooth-le";
 import type {
+  RunnDistanceSource,
   RunnSensorConnectOptions,
   RunnSensorDevice,
   RunnSensorListener,
@@ -25,6 +26,9 @@ type RunnPartialSample = {
   inclineGrade?: number | null;
   cadence?: number | null;
   totalDistanceMeters?: number | null;
+  ftmsTotalDistanceMeters?: number | null;
+  rscTotalDistanceMeters?: number | null;
+  totalDistanceSource?: Exclude<RunnDistanceSource, "speed"> | null;
   speedUpdated?: boolean;
   totalDistanceUpdated?: boolean;
 };
@@ -132,7 +136,9 @@ function parseFtmsTreadmillData(value: DataView): RunnPartialSample | null {
 
   if (flags & (1 << 2)) {
     if (value.byteLength >= offset + 3) {
-      partial.totalDistanceMeters = readUint24(value, offset);
+      partial.ftmsTotalDistanceMeters = readUint24(value, offset);
+      partial.totalDistanceMeters = partial.ftmsTotalDistanceMeters;
+      partial.totalDistanceSource = "ftms";
       partial.totalDistanceUpdated = true;
     }
     offset += 3;
@@ -207,7 +213,9 @@ function parseRscMeasurement(value: DataView): RunnPartialSample | null {
 
   if (flags & 0x2) {
     if (value.byteLength >= offset + 4) {
-      partial.totalDistanceMeters = value.getUint32(offset, true) * 0.1;
+      partial.rscTotalDistanceMeters = value.getUint32(offset, true) * 0.1;
+      partial.totalDistanceMeters = partial.rscTotalDistanceMeters;
+      partial.totalDistanceSource = "rsc";
       partial.totalDistanceUpdated = true;
     }
   }
@@ -294,6 +302,17 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
     const speedMps = speedUpdated
       ? partial.speedMps
       : previous?.speedMps ?? 0;
+    const totalDistanceSource = totalDistanceUpdated
+      ? partial.totalDistanceSource ?? null
+      : previous?.totalDistanceSource ?? null;
+    const ftmsTotalDistanceMeters =
+      partial.ftmsTotalDistanceMeters !== undefined
+        ? partial.ftmsTotalDistanceMeters
+        : previous?.ftmsTotalDistanceMeters ?? null;
+    const rscTotalDistanceMeters =
+      partial.rscTotalDistanceMeters !== undefined
+        ? partial.rscTotalDistanceMeters
+        : previous?.rscTotalDistanceMeters ?? null;
 
     if (
       typeof speedMps !== "number" ||
@@ -322,6 +341,9 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
       totalDistanceMeters: totalDistanceUpdated
         ? partial.totalDistanceMeters ?? null
         : previous?.totalDistanceMeters ?? null,
+      ftmsTotalDistanceMeters,
+      rscTotalDistanceMeters,
+      totalDistanceSource,
       speedUpdated,
       totalDistanceUpdated,
       timestamp: performance.now(),

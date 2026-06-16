@@ -1,7 +1,52 @@
-import type { RunnSensorSample } from "./types";
+import type { RunnDistanceSource, RunnSensorSample } from "./types";
 
 const STOP_SPEED_THRESHOLD_KPH = 0.2;
 const MAX_SPEED_SAMPLE_GAP_MS = 1500;
+const TOTAL_DISTANCE_FALLBACK_DELAY_MS = 1200;
+const STICKER_INTERVAL_METERS = 0.48;
+const MIN_CONFIRMED_DISTANCE_DELTA_METERS = 0.08;
+const MAX_CONFIRMED_DISTANCE_DELTA_METERS = STICKER_INTERVAL_METERS * 6;
+const MAX_PLAUSIBLE_SPEED_MPS = 12;
+
+type ConfirmedDistanceSource = Exclude<RunnDistanceSource, "speed">;
+
+function isFiniteDistance(value: number | null | undefined): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0;
+}
+
+function readConfirmedTotalDistance(
+  sample: RunnSensorSample,
+  source: ConfirmedDistanceSource,
+) {
+  return source === "ftms"
+    ? sample.ftmsTotalDistanceMeters
+    : sample.rscTotalDistanceMeters;
+}
+
+function chooseConfirmedDistanceSource(
+  sample: RunnSensorSample | null,
+): ConfirmedDistanceSource | null {
+  if (!sample) {
+    return null;
+  }
+
+  if (
+    sample.totalDistanceSource &&
+    isFiniteDistance(readConfirmedTotalDistance(sample, sample.totalDistanceSource))
+  ) {
+    return sample.totalDistanceSource;
+  }
+
+  if (isFiniteDistance(sample.ftmsTotalDistanceMeters)) {
+    return "ftms";
+  }
+
+  if (isFiniteDistance(sample.rscTotalDistanceMeters)) {
+    return "rsc";
+  }
+
+  return null;
+}
 
 export function createDistanceAccumulator(
   initialDistance = 0,
@@ -10,11 +55,83 @@ export function createDistanceAccumulator(
 ) {
   let distance = Math.max(0, initialDistance);
   let lastSpeedSampleTimestamp = initialTimestamp;
-  let totalDistanceBaseline =
-    typeof initialSample?.totalDistanceMeters === "number" &&
-    Number.isFinite(initialSample.totalDistanceMeters)
-      ? initialSample.totalDistanceMeters - distance
+  let confirmedDistanceSource = chooseConfirmedDistanceSource(initialSample);
+  const initialTotalDistance = confirmedDistanceSource
+    ? readConfirmedTotalDistance(initialSample as RunnSensorSample, confirmedDistanceSource)
+    : null;
+  let totalDistanceBaseline = isFiniteDistance(initialTotalDistance)
+    ? initialTotalDistance - distance
+    : null;
+  let lastTotalDistanceTimestamp =
+    isFiniteDistance(initialTotalDistance) && initialSample
+      ? initialSample.timestamp
       : null;
+
+  function resetConfirmedDistanceSource(sample: RunnSensorSample | null) {
+    confirmedDistanceSource = chooseConfirmedDistanceSource(sample);
+    const rawTotal = confirmedDistanceSource && sample
+      ? readConfirmedTotalDistance(sample, confirmedDistanceSource)
+      : null;
+    totalDistanceBaseline = isFiniteDistance(rawTotal) ? rawTotal - distance : null;
+    lastTotalDistanceTimestamp =
+      isFiniteDistance(rawTotal) && sample ? sample.timestamp : null;
+  }
+
+  function applyConfirmedTotalDistance(sample: RunnSensorSample) {
+    const source =
+      confirmedDistanceSource ?? chooseConfirmedDistanceSource(sample);
+
+    if (!source) {
+      return false;
+    }
+
+    const rawTotalDistance = readConfirmedTotalDistance(sample, source);
+
+    if (!isFiniteDistance(rawTotalDistance)) {
+      return false;
+    }
+
+    if (!confirmedDistanceSource) {
+      confirmedDistanceSource = source;
+    }
+
+    if (totalDistanceBaseline === null) {
+      totalDistanceBaseline = rawTotalDistance - distance;
+      lastTotalDistanceTimestamp = sample.timestamp;
+      lastSpeedSampleTimestamp = sample.timestamp;
+      return true;
+    }
+
+    const candidateDistance = Math.max(0, rawTotalDistance - totalDistanceBaseline);
+    const deltaDistance = candidateDistance - distance;
+    const deltaMs =
+      lastTotalDistanceTimestamp === null
+        ? null
+        : sample.timestamp - lastTotalDistanceTimestamp;
+
+    lastTotalDistanceTimestamp = sample.timestamp;
+    lastSpeedSampleTimestamp = sample.timestamp;
+
+    if (deltaDistance <= 0 || deltaDistance < MIN_CONFIRMED_DISTANCE_DELTA_METERS) {
+      return true;
+    }
+
+    const maxPlausibleDelta =
+      deltaMs === null || deltaMs <= 0
+        ? MAX_CONFIRMED_DISTANCE_DELTA_METERS
+        : Math.max(
+            MAX_CONFIRMED_DISTANCE_DELTA_METERS,
+            (deltaMs / 1000) * MAX_PLAUSIBLE_SPEED_MPS + STICKER_INTERVAL_METERS,
+          );
+
+    if (deltaDistance > maxPlausibleDelta) {
+      totalDistanceBaseline = rawTotalDistance - distance;
+      return true;
+    }
+
+    distance += deltaDistance;
+    return true;
+  }
 
   return {
     getDistance() {
@@ -28,29 +145,23 @@ export function createDistanceAccumulator(
     ) {
       distance = Math.max(0, nextDistance);
       lastSpeedSampleTimestamp = nextTimestamp;
-      totalDistanceBaseline =
-        typeof nextSample?.totalDistanceMeters === "number" &&
-        Number.isFinite(nextSample.totalDistanceMeters)
-          ? nextSample.totalDistanceMeters - distance
-          : null;
+      resetConfirmedDistanceSource(nextSample);
     },
 
     update(sample: RunnSensorSample) {
-      if (
-        sample.totalDistanceUpdated &&
-        typeof sample.totalDistanceMeters === "number" &&
-        Number.isFinite(sample.totalDistanceMeters)
-      ) {
-        if (totalDistanceBaseline === null) {
-          totalDistanceBaseline = sample.totalDistanceMeters - distance;
-        }
-
-        distance = Math.max(0, sample.totalDistanceMeters - totalDistanceBaseline);
-        lastSpeedSampleTimestamp = sample.timestamp;
+      if (applyConfirmedTotalDistance(sample)) {
         return distance;
       }
 
       if (!sample.speedUpdated) {
+        return distance;
+      }
+
+      if (
+        lastTotalDistanceTimestamp !== null &&
+        sample.timestamp - lastTotalDistanceTimestamp <= TOTAL_DISTANCE_FALLBACK_DELAY_MS
+      ) {
+        lastSpeedSampleTimestamp = sample.timestamp;
         return distance;
       }
 
@@ -72,7 +183,11 @@ export function createDistanceAccumulator(
         return distance;
       }
 
-      distance += Math.max(0, sample.speedMps) * (deltaMs / 1000);
+      const speedMps = Math.min(
+        Math.max(0, sample.speedMps),
+        MAX_PLAUSIBLE_SPEED_MPS,
+      );
+      distance += speedMps * (deltaMs / 1000);
 
       return distance;
     },
