@@ -21,13 +21,19 @@ import {
   TIME_OPTIONS,
   createChallengeRecord,
   createInitialSession,
-  createMockDistanceSource,
   formatMeters,
   formatSeconds,
   matchesChallengeRecord,
   normalizeChallengeRecord,
   rankChallengeRecords,
 } from "@/lib/challenge";
+import { createDistanceAccumulator } from "@/lib/sensors/distance-accumulator";
+import { createDefaultRunnSensorProvider } from "@/lib/sensors/runn-provider";
+import type {
+  RunnSensorProvider,
+  RunnSensorSample,
+  RunnSensorSnapshot,
+} from "@/lib/sensors/types";
 
 const COPY = {
   settings: "\uc124\uc815",
@@ -66,6 +72,7 @@ const COPY = {
   challengeSettings: "\ucc4c\ub9b0\uc9c0 \uc124\uc815",
   idleScreenSettings: "\ub300\uae30\ud654\uba74 \uc124\uc815",
   challengeScreenSettings: "\ucc4c\ub9b0\uc9c0 \ud654\uba74 \uc124\uc815",
+  sensorConnectionSettings: "\uc13c\uc11c \uc5f0\uacb0",
   idleMediaSettings: "\ub300\uae30\ud654\uba74 \ubbf8\ub514\uc5b4",
   challengeMediaSettings: "\ucc4c\ub9b0\uc9c0 \ubc30\uacbd \ubbf8\ub514\uc5b4",
   mediaFile: "\ubbf8\ub514\uc5b4 \ud30c\uc77c",
@@ -100,6 +107,23 @@ const COPY = {
   sensorDetected: "\uc13c\uc11c \uac10\uc9c0\uc644\ub8cc",
   returningHome: "\uba54\uc778 \ud654\uba74\uc73c\ub85c \ub3cc\uc544\uac00\ub294\uc911...",
   loading: "LOADING",
+  runnSensorConnecting: "RUNN \uc13c\uc11c \uc5f0\uacb0\uc911",
+  runnSensorScanning: "RUNN \uc13c\uc11c \uc2a4\uce94\uc911",
+  runnSensorConnected: "RUNN \uc13c\uc11c \uc2e0\ud638 \ub300\uae30\uc911",
+  runnSensorReceiving: "RUNN \uc13c\uc11c \uac10\uc9c0\uc644\ub8cc",
+  runnSensorError: "RUNN \uc13c\uc11c \uc5f0\uacb0 \uc624\ub958",
+  sensorStatus: "\uc5f0\uacb0 \uc0c1\ud0dc",
+  sensorDevice: "\uc5f0\uacb0 \uae30\uae30",
+  sensorLastSignal: "\ub9c8\uc9c0\ub9c9 \uc218\uc2e0",
+  sensorSpeed: "\uc18d\ub3c4",
+  sensorIncline: "\uacbd\uc0ac\ub3c4",
+  sensorCadence: "\ucf00\uc774\ub358\uc2a4",
+  sensorDiscoveredDevices: "\ubc1c\uacac\ub41c \uae30\uae30",
+  sensorNoDevice: "\uc5f0\uacb0\ub41c \uc13c\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4",
+  sensorNoSignal: "\uc218\uc2e0\ub41c \uc2e0\ud638\uac00 \uc5c6\uc2b5\ub2c8\ub2e4",
+  sensorConnect: "RUNN \uc13c\uc11c \uc5f0\uacb0",
+  sensorDisconnect: "\uc5f0\uacb0 \ud574\uc81c",
+  sensorWaitingDevices: "\uc2a4\uce94\ud558\uba74 RUNN \uc13c\uc11c\uac00 \uc5ec\uae30\uc5d0 \ud45c\uc2dc\ub429\ub2c8\ub2e4",
 } as const;
 
 const SECOND_SUFFIX = "\ucd08";
@@ -117,9 +141,6 @@ const READY_HOLD_MS = 4000;
 const APP_BOOT_MIN_MS = 600;
 const APP_BOOT_MAX_MS = 2200;
 const FONT_BOOT_TIMEOUT_MS = 1800;
-// Later replace this mock signal with the first valid RUNN sensor payload.
-const MOCK_SENSOR_DETECTED = true;
-const MOCK_SENSOR_DETECTION_DELAY_MS = 1000;
 const LOGO_SRC = "/brand/gofit-sprint-logo.png";
 const LOGO_ALT = "GOFIT SPRINT";
 
@@ -245,8 +266,14 @@ type RankingSnapshot = {
   topRecords: RankedChallengeRecord[];
 };
 
-type ReadySensorState = "checking" | "detected" | "ready";
-type SettingsCategory = "challenge" | "idle" | "challengeScreen";
+type ReadySensorState =
+  | "idle"
+  | "connecting"
+  | "connected"
+  | "receiving"
+  | "ready"
+  | "error";
+type SettingsCategory = "challenge" | "idle" | "challengeScreen" | "sensor";
 type PendingSettingsChange =
   | {
       kind: "type";
@@ -275,6 +302,102 @@ type LocalMediaState = {
   mediaType: "image" | "video";
   url: string;
 };
+
+const INITIAL_SENSOR_SNAPSHOT: RunnSensorSnapshot = {
+  status: "idle",
+  sample: null,
+  discoveredDevices: [],
+  connectedDevice: null,
+  errorMessage: null,
+};
+
+function hasValidRunnSample(
+  snapshot: RunnSensorSnapshot,
+): snapshot is RunnSensorSnapshot & { sample: RunnSensorSample } {
+  return (
+    snapshot.sample !== null &&
+    Number.isFinite(snapshot.sample.speedMps) &&
+    snapshot.sample.speedMps >= 0
+  );
+}
+
+function toReadySensorState(snapshot: RunnSensorSnapshot): ReadySensorState {
+  if (snapshot.status === "error") {
+    return "error";
+  }
+
+  if (hasValidRunnSample(snapshot)) {
+    return "receiving";
+  }
+
+  if (snapshot.status === "connected") {
+    return "connected";
+  }
+
+  if (snapshot.status === "connecting" || snapshot.status === "scanning") {
+    return "connecting";
+  }
+
+  return "idle";
+}
+
+function formatSensorStatus(snapshot: RunnSensorSnapshot) {
+  if (snapshot.status === "scanning") {
+    return COPY.runnSensorScanning;
+  }
+
+  if (snapshot.status === "connecting") {
+    return COPY.runnSensorConnecting;
+  }
+
+  if (snapshot.status === "connected") {
+    return COPY.runnSensorConnected;
+  }
+
+  if (snapshot.status === "receiving" || snapshot.status === "ready") {
+    return COPY.runnSensorReceiving;
+  }
+
+  if (snapshot.status === "error") {
+    return COPY.runnSensorError;
+  }
+
+  return COPY.sensorNoDevice;
+}
+
+function formatSensorDeviceName(snapshot: RunnSensorSnapshot) {
+  const device = snapshot.connectedDevice;
+
+  if (!device) {
+    return COPY.sensorNoDevice;
+  }
+
+  return device.name ? `${device.name} (${device.deviceId})` : device.deviceId;
+}
+
+function formatSensorSignalAge(sample: RunnSensorSample | null) {
+  if (!sample) {
+    return COPY.sensorNoSignal;
+  }
+
+  const ageSeconds = Math.max(0, (performance.now() - sample.timestamp) / 1000);
+
+  if (ageSeconds < 1) {
+    return "\ubc29\uae08 \uc218\uc2e0";
+  }
+
+  return `${ageSeconds.toFixed(1)}${SECOND_SUFFIX} \uc804`;
+}
+
+function formatSensorSpeed(sample: RunnSensorSample | null) {
+  return sample ? `${sample.speedKph.toFixed(1)} kph` : "-";
+}
+
+function formatNullableSensorValue(value: number | null | undefined, suffix: string) {
+  return typeof value === "number" && Number.isFinite(value)
+    ? `${value.toFixed(1)}${suffix}`
+    : "-";
+}
 
 function toPositiveNumber(value: string, fallback: number) {
   const parsed = Number(value);
@@ -454,9 +577,13 @@ export default function Home() {
   const [rankingSnapshot, setRankingSnapshot] =
     useState<RankingSnapshot | null>(null);
   const [readySensorState, setReadySensorState] =
-    useState<ReadySensorState>("checking");
+    useState<ReadySensorState>("idle");
+  const [sensorSnapshot, setSensorSnapshot] = useState<RunnSensorSnapshot>(
+    INITIAL_SENSOR_SNAPSHOT,
+  );
   const [isReturningHome, setIsReturningHome] = useState(false);
   const sessionRef = useRef<MachineSession | null>(null);
+  const sensorProviderRef = useRef<RunnSensorProvider | null>(null);
   const hasSavedResultRef = useRef(false);
   const isReturningHomeRef = useRef(false);
   const idleScreenMediaUrlRef = useRef<string | null>(null);
@@ -476,6 +603,14 @@ export default function Home() {
         CURRENT_RANKING_LIMIT,
       )
     : [];
+
+  const getSensorProvider = useCallback(() => {
+    if (sensorProviderRef.current === null) {
+      sensorProviderRef.current = createDefaultRunnSensorProvider();
+    }
+
+    return sensorProviderRef.current;
+  }, []);
 
   useEffect(() => {
     let isCancelled = false;
@@ -509,10 +644,18 @@ export default function Home() {
     setIsSettingsOpen(false);
     setIsCurrentRankingOpen(false);
     setRankingSnapshot(null);
-    setReadySensorState("checking");
+    setReadySensorState("connecting");
     hasSavedResultRef.current = false;
     setSession(createInitialSession(trimmedNickname, config));
     setStage("ready");
+  }
+
+  function connectSensor() {
+    void getSensorProvider().connect();
+  }
+
+  function disconnectSensor() {
+    getSensorProvider().disconnect();
   }
 
   function syncDraftFromConfig(nextConfig = config) {
@@ -774,7 +917,8 @@ export default function Home() {
     setCountdownValue(3);
     setResultCountdown(RESULT_AUTO_RETURN_SECONDS);
     setRankingSnapshot(null);
-    setReadySensorState("checking");
+    sensorProviderRef.current?.disconnect();
+    setReadySensorState("idle");
     setIsCurrentRankingOpen(false);
     hasSavedResultRef.current = false;
   }, []);
@@ -805,6 +949,13 @@ export default function Home() {
   useEffect(() => {
     sessionRef.current = session;
   }, [session]);
+
+  useEffect(() => {
+    const sensorProvider = getSensorProvider();
+    setSensorSnapshot(sensorProvider.getSnapshot());
+
+    return sensorProvider.subscribe(setSensorSnapshot);
+  }, [getSensorProvider]);
 
   useEffect(() => {
     return () => {
@@ -861,36 +1012,57 @@ export default function Home() {
       return;
     }
 
-    setReadySensorState("checking");
-
-    if (!MOCK_SENSOR_DETECTED) {
-      return;
-    }
-
+    const sensorProvider = getSensorProvider();
     let readyTimer: number | null = null;
     let countdownTimer: number | null = null;
-    const sensorTimer = window.setTimeout(() => {
-      setReadySensorState("detected");
+    let hasReachedReady = false;
+    const clearReadyTimers = () => {
+      if (readyTimer !== null) {
+        window.clearTimeout(readyTimer);
+        readyTimer = null;
+      }
+
+      if (countdownTimer !== null) {
+        window.clearTimeout(countdownTimer);
+        countdownTimer = null;
+      }
+    };
+    const handleSensorSnapshot = (snapshot: RunnSensorSnapshot) => {
+      if (hasReachedReady) {
+        return;
+      }
+
+      const nextSensorState = toReadySensorState(snapshot);
+      setReadySensorState(nextSensorState);
+
+      if (nextSensorState !== "receiving") {
+        clearReadyTimers();
+        return;
+      }
+
+      if (readyTimer !== null || countdownTimer !== null) {
+        return;
+      }
+
       readyTimer = window.setTimeout(() => {
+        hasReachedReady = true;
         setReadySensorState("ready");
         countdownTimer = window.setTimeout(() => {
           setStage("countdown");
         }, READY_HOLD_MS);
       }, SENSOR_DETECTED_CONFIRMATION_MS);
-    }, MOCK_SENSOR_DETECTION_DELAY_MS);
+    };
+    const unsubscribe = sensorProvider.subscribe(handleSensorSnapshot);
+
+    void sensorProvider.connect().catch(() => {
+      setReadySensorState("error");
+    });
 
     return () => {
-      window.clearTimeout(sensorTimer);
-
-      if (readyTimer !== null) {
-        window.clearTimeout(readyTimer);
-      }
-
-      if (countdownTimer !== null) {
-        window.clearTimeout(countdownTimer);
-      }
+      unsubscribe();
+      clearReadyTimers();
     };
-  }, [stage]);
+  }, [stage, getSensorProvider]);
 
   useEffect(() => {
     if (stage !== "countdown") {
@@ -941,10 +1113,15 @@ export default function Home() {
       return;
     }
 
-    const distanceSource = createMockDistanceSource(baseSession.machineId);
+    const sensorProvider = getSensorProvider();
     const startedAt = performance.now();
-    const lastFrameAt = { current: startedAt };
+    const distanceAccumulator = createDistanceAccumulator(
+      baseSession.distance,
+      startedAt,
+    );
     const animationFrame: { current: number | null } = { current: null };
+
+    void sensorProvider.connect();
 
     const finish = (finalDistance: number, finalElapsedTime: number) => {
       setSession((current) =>
@@ -961,10 +1138,11 @@ export default function Home() {
     };
 
     const tick = (now: number) => {
-      const deltaSeconds = Math.max(0, (now - lastFrameAt.current) / 1000);
       const elapsedTime = Math.max(0, (now - startedAt) / 1000);
-      lastFrameAt.current = now;
-      const distance = distanceSource.read(deltaSeconds, elapsedTime);
+      const sensorSnapshot = sensorProvider.getSnapshot();
+      const distance = hasValidRunnSample(sensorSnapshot)
+        ? distanceAccumulator.update(sensorSnapshot.sample)
+        : distanceAccumulator.getDistance();
 
       if (
         baseSession.challengeType === "distance" &&
@@ -1005,7 +1183,7 @@ export default function Home() {
         window.cancelAnimationFrame(animationFrame.current);
       }
     };
-  }, [stage]);
+  }, [stage, getSensorProvider]);
 
   useEffect(() => {
     if (stage !== "finish") {
@@ -1107,6 +1285,9 @@ export default function Home() {
           onSave={saveSettings}
           activeCategory={settingsCategory}
           pendingSettingsChange={pendingSettingsChange}
+          sensorSnapshot={sensorSnapshot}
+          onSensorConnect={connectSensor}
+          onSensorDisconnect={disconnectSensor}
         />
       ) : null}
 
@@ -1462,7 +1643,16 @@ function WarmupSensorView({
 }: {
   sensorState: Exclude<ReadySensorState, "ready">;
 }) {
-  const isDetected = sensorState === "detected";
+  const isDetected = sensorState === "receiving";
+  const isError = sensorState === "error";
+  const statusCopy =
+    sensorState === "receiving"
+      ? COPY.runnSensorReceiving
+      : sensorState === "connected"
+        ? COPY.runnSensorConnected
+        : sensorState === "error"
+          ? COPY.runnSensorError
+          : COPY.runnSensorConnecting;
 
   return (
     <section className="ready-warmup-shell flex items-center justify-center">
@@ -1479,7 +1669,7 @@ function WarmupSensorView({
               isDetected ? "ready-warmup-status--detected" : ""
             }`}
           >
-            {isDetected ? COPY.sensorDetected : COPY.sensorChecking}
+            {isError ? COPY.runnSensorError : statusCopy}
           </p>
           <div
             className={`ready-warmup-dots mt-10 ${
@@ -1546,7 +1736,10 @@ function SettingsView({
   onIdleScreenToggle,
   onRequestReset,
   onSave,
+  onSensorConnect,
+  onSensorDisconnect,
   pendingSettingsChange,
+  sensorSnapshot,
 }: {
   activeCategory: SettingsCategory;
   challengeScreenMedia: LocalMediaState | null;
@@ -1577,7 +1770,10 @@ function SettingsView({
   onIdleScreenToggle: (value: boolean) => void;
   onRequestReset: () => void;
   onSave: () => void;
+  onSensorConnect: () => void;
+  onSensorDisconnect: () => void;
   pendingSettingsChange: PendingSettingsChange | null;
+  sensorSnapshot: RunnSensorSnapshot;
 }) {
   const confirmationTitle =
     pendingSettingsChange?.kind === "reset"
@@ -1664,6 +1860,12 @@ function SettingsView({
               onClick={() => onCategoryChange("challengeScreen")}
             >
               {COPY.challengeScreenSettings}
+            </SettingsCategoryButton>
+            <SettingsCategoryButton
+              isSelected={activeCategory === "sensor"}
+              onClick={() => onCategoryChange("sensor")}
+            >
+              {COPY.sensorConnectionSettings}
             </SettingsCategoryButton>
           </nav>
 
@@ -1799,7 +2001,7 @@ function SettingsView({
               title={COPY.idleMediaSettings}
               useLabel={COPY.idleScreenUse}
             />
-          ) : (
+          ) : activeCategory === "challengeScreen" ? (
             <SettingsMediaPanel
               key="challenge-media-settings"
               isEnabled={isChallengeMediaEnabled}
@@ -1818,10 +2020,130 @@ function SettingsView({
                 onChange={onHideMetricUntilWarningToggle}
               />
             </SettingsMediaPanel>
+          ) : (
+            <SensorConnectionPanel
+              sensorSnapshot={sensorSnapshot}
+              onConnect={onSensorConnect}
+              onDisconnect={onSensorDisconnect}
+            />
           )}
         </div>
       </div>
     </section>
+  );
+}
+
+function SensorConnectionPanel({
+  sensorSnapshot,
+  onConnect,
+  onDisconnect,
+}: {
+  sensorSnapshot: RunnSensorSnapshot;
+  onConnect: () => void;
+  onDisconnect: () => void;
+}) {
+  const sample = sensorSnapshot.sample;
+  const canConnect =
+    sensorSnapshot.status === "idle" || sensorSnapshot.status === "error";
+  const canDisconnect =
+    sensorSnapshot.status === "scanning" ||
+    sensorSnapshot.status === "connecting" ||
+    sensorSnapshot.status === "connected" ||
+    sensorSnapshot.status === "receiving" ||
+    sensorSnapshot.status === "ready";
+
+  return (
+    <div className="sensor-panel min-h-0 flex-1 overflow-auto">
+      <div className="sensor-panel-header flex min-w-0 items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h2 className="text-2xl font-black">{COPY.sensorConnectionSettings}</h2>
+          <p className="mt-2 text-sm font-bold text-neutral-400">
+            {formatSensorStatus(sensorSnapshot)}
+          </p>
+        </div>
+
+        <div className="sensor-panel-actions grid shrink-0 grid-cols-2 gap-3">
+          <button
+            type="button"
+            className="sensor-action-button rounded-2xl border border-[var(--color-brand-yellow)] bg-[var(--color-brand-yellow)] px-5 py-3 text-base font-black text-black disabled:border-[var(--color-line)] disabled:bg-[var(--color-panel-muted)] disabled:text-neutral-600"
+            onClick={onConnect}
+            disabled={!canConnect}
+          >
+            {COPY.sensorConnect}
+          </button>
+          <button
+            type="button"
+            className="sensor-action-button rounded-2xl border border-[var(--color-danger)] bg-[var(--color-danger-bg)] px-5 py-3 text-base font-black text-red-200 disabled:border-[var(--color-line)] disabled:bg-[var(--color-panel-muted)] disabled:text-neutral-600"
+            onClick={onDisconnect}
+            disabled={!canDisconnect}
+          >
+            {COPY.sensorDisconnect}
+          </button>
+        </div>
+      </div>
+
+      <div className="sensor-metric-grid mt-5 grid grid-cols-3 gap-3">
+        <SensorMetric label={COPY.sensorStatus} value={formatSensorStatus(sensorSnapshot)} />
+        <SensorMetric label={COPY.sensorDevice} value={formatSensorDeviceName(sensorSnapshot)} />
+        <SensorMetric label={COPY.sensorLastSignal} value={formatSensorSignalAge(sample)} />
+        <SensorMetric label={COPY.sensorSpeed} value={formatSensorSpeed(sample)} />
+        <SensorMetric
+          label={COPY.sensorIncline}
+          value={formatNullableSensorValue(sample?.inclineGrade, "%")}
+        />
+        <SensorMetric
+          label={COPY.sensorCadence}
+          value={formatNullableSensorValue(sample?.cadence, " spm")}
+        />
+      </div>
+
+      {sensorSnapshot.errorMessage ? (
+        <p className="sensor-error mt-4 rounded-2xl border border-[var(--color-danger)] bg-[var(--color-danger-bg)] px-5 py-4 text-base font-bold text-red-100">
+          {sensorSnapshot.errorMessage}
+        </p>
+      ) : null}
+
+      <div className="sensor-device-list mt-5 rounded-3xl border border-[var(--color-line)] bg-[var(--color-panel)] p-5">
+        <p className="text-lg font-black text-neutral-200">
+          {COPY.sensorDiscoveredDevices}
+        </p>
+        {sensorSnapshot.discoveredDevices.length > 0 ? (
+          <ul className="mt-4 grid gap-3">
+            {sensorSnapshot.discoveredDevices.map((device) => (
+              <li
+                key={device.deviceId}
+                className="sensor-device-row grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-2xl border border-[var(--color-line)] bg-black/30 px-4 py-3"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate text-base font-black text-white">
+                    {device.name ?? "\uc774\ub984 \uc5c6\uc74c"}
+                  </span>
+                  <span className="mt-1 block truncate text-sm font-bold text-neutral-500">
+                    {device.deviceId}
+                  </span>
+                </span>
+                <span className="text-sm font-black text-[var(--color-brand-yellow)]">
+                  {device.rssi === null ? "-" : `${device.rssi} dBm`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-4 text-base font-bold text-neutral-500">
+            {COPY.sensorWaitingDevices}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function SensorMetric({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="sensor-metric rounded-3xl border border-[var(--color-line)] bg-[var(--color-panel)] p-5">
+      <p className="text-sm font-black text-neutral-500">{label}</p>
+      <p className="mt-2 break-words text-xl font-black text-white">{value}</p>
+    </div>
   );
 }
 

@@ -86,23 +86,6 @@ export function createChallengeRecord(
   };
 }
 
-export function createMockDistanceSource(seed = 1) {
-  let distance = 0;
-
-  return {
-    read(deltaSeconds: number, elapsedSeconds: number) {
-      const baseMetersPerSecond = 9 + seed;
-      const wave = Math.sin(elapsedSeconds * 1.8 + seed) * 0.9;
-      const surge = Math.cos(elapsedSeconds * 0.7) * 0.45;
-      const metersPerSecond = Math.max(5, baseMetersPerSecond + wave + surge);
-
-      distance += metersPerSecond * deltaSeconds;
-
-      return distance;
-    },
-  };
-}
-
 export function formatMeters(value: number) {
   return `${Math.max(0, Math.floor(value))}m`;
 }
