@@ -177,7 +177,7 @@ function advanceDisplayDistance(
   const current = Math.max(0, currentDistance);
   const target = Math.max(0, targetDistance);
 
-  if (target <= current || speedMps <= 0 || deltaSeconds <= 0) {
+  if (target <= current || deltaSeconds <= 0) {
     return current;
   }
 

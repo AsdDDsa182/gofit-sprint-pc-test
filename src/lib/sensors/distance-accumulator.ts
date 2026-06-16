@@ -3,8 +3,8 @@ import type { RunnSensorSample } from "./types";
 const STOPPED_SPEED_KPH = 0.2;
 const MAX_SAMPLE_GAP_MS = 1000;
 const MAX_PLAUSIBLE_SPEED_MPS = 12;
-const MAX_ABSOLUTE_DISTANCE_DELTA_METERS = 15;
-const DISTANCE_DELTA_BUFFER_METERS = 1.5;
+const STOP_CONFIRM_MS = 800;
+const MAX_DISTANCE_CHUNK_METERS = 8;
 
 function clampSpeedMps(speedMps: number) {
   return Math.min(Math.max(0, speedMps), MAX_PLAUSIBLE_SPEED_MPS);
@@ -29,7 +29,7 @@ export function createDistanceAccumulator(
   let lastSpeedTimestamp = initialTimestamp;
   let lastDistanceSequence: number | null = null;
   let lastSensorDistanceMeters: number | null = null;
-  let lastSensorDistanceTimestamp: number | null = null;
+  let lastMotionTimestamp: number | null = null;
   let needsMovementBaseline = false;
 
   return {
@@ -43,7 +43,7 @@ export function createDistanceAccumulator(
       lastSpeedTimestamp = nextTimestamp;
       lastDistanceSequence = null;
       lastSensorDistanceMeters = null;
-      lastSensorDistanceTimestamp = null;
+      lastMotionTimestamp = null;
       needsMovementBaseline = false;
     },
 
@@ -56,13 +56,32 @@ export function createDistanceAccumulator(
         const currentSensorDistance = Math.max(0, sample.totalDistanceMeters);
         const currentTimestamp = sample.distanceTimestamp ?? sample.timestamp;
         const currentSpeedMps = getEffectiveSpeedMps(sample);
-        const isMoving =
-          currentSpeedMps > 0 && (sample.cadence === null || sample.cadence > 0);
+        const hasMotionSignal =
+          currentSpeedMps > 0 || (sample.cadence !== null && sample.cadence > 0);
 
-        if (!isMoving) {
+        if (lastSensorDistanceMeters === null) {
+          lastSensorDistanceMeters = currentSensorDistance;
+          if (hasMotionSignal) {
+            lastMotionTimestamp = currentTimestamp;
+          }
+          return distance;
+        }
+
+        const distanceDelta = currentSensorDistance - lastSensorDistanceMeters;
+        const hasDistanceIncrease = distanceDelta > 0;
+        const isConfirmedStop =
+          !hasMotionSignal &&
+          !hasDistanceIncrease &&
+          lastMotionTimestamp !== null &&
+          currentTimestamp - lastMotionTimestamp >= STOP_CONFIRM_MS;
+
+        if (hasMotionSignal || hasDistanceIncrease) {
+          lastMotionTimestamp = currentTimestamp;
+        }
+
+        if (isConfirmedStop) {
           lastDistanceSequence = sample.distanceSequence;
           lastSensorDistanceMeters = currentSensorDistance;
-          lastSensorDistanceTimestamp = currentTimestamp;
           needsMovementBaseline = true;
           return distance;
         }
@@ -73,35 +92,18 @@ export function createDistanceAccumulator(
 
         lastDistanceSequence = sample.distanceSequence;
 
-        if (lastSensorDistanceMeters === null) {
-          lastSensorDistanceMeters = currentSensorDistance;
-          lastSensorDistanceTimestamp = currentTimestamp;
+        lastSensorDistanceMeters = currentSensorDistance;
+
+        if (distanceDelta <= 0) {
           return distance;
         }
-
-        const distanceDelta = currentSensorDistance - lastSensorDistanceMeters;
-        const elapsedSeconds =
-          lastSensorDistanceTimestamp === null
-            ? null
-            : Math.max(0, (currentTimestamp - lastSensorDistanceTimestamp) / 1000);
-
-        lastSensorDistanceMeters = currentSensorDistance;
-        lastSensorDistanceTimestamp = currentTimestamp;
 
         if (needsMovementBaseline) {
           needsMovementBaseline = false;
           return distance;
         }
 
-        const maxDistanceDelta =
-          elapsedSeconds === null || elapsedSeconds <= 0
-            ? DISTANCE_DELTA_BUFFER_METERS
-            : Math.min(
-                MAX_ABSOLUTE_DISTANCE_DELTA_METERS,
-                currentSpeedMps * elapsedSeconds + DISTANCE_DELTA_BUFFER_METERS,
-              );
-
-        if (distanceDelta <= 0 || distanceDelta > maxDistanceDelta) {
+        if (distanceDelta > MAX_DISTANCE_CHUNK_METERS) {
           return distance;
         }
 
