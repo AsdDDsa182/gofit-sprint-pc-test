@@ -149,6 +149,9 @@ const APP_BOOT_MAX_MS = 2200;
 const FONT_BOOT_TIMEOUT_MS = 1800;
 const LOGO_SRC = "/brand/gofit-sprint-logo.png";
 const LOGO_ALT = "GOFIT SPRINT";
+const DISPLAY_DISTANCE_BASE_FOLLOW_SPEED_MPS = 1.2;
+const DISPLAY_DISTANCE_GAP_FOLLOW_FACTOR = 2.4;
+const DISPLAY_DISTANCE_MAX_FOLLOW_SPEED_MPS = 18;
 
 function blurInputOnEnter(event: KeyboardEvent<HTMLInputElement>) {
   if (event.key !== "Enter") {
@@ -163,6 +166,39 @@ function wait(ms: number) {
   return new Promise<void>((resolve) => {
     window.setTimeout(resolve, ms);
   });
+}
+
+function advanceDisplayDistance(
+  currentDistance: number,
+  targetDistance: number,
+  deltaSeconds: number,
+  speedMps: number,
+) {
+  const current = Math.max(0, currentDistance);
+  const target = Math.max(0, targetDistance);
+
+  if (target <= current || speedMps <= 0 || deltaSeconds <= 0) {
+    return current;
+  }
+
+  const gap = target - current;
+  const followSpeed = Math.min(
+    DISPLAY_DISTANCE_MAX_FOLLOW_SPEED_MPS,
+    Math.max(
+      Math.max(0, speedMps),
+      DISPLAY_DISTANCE_BASE_FOLLOW_SPEED_MPS +
+        gap * DISPLAY_DISTANCE_GAP_FOLLOW_FACTOR,
+    ),
+  );
+  const next = Math.min(target, current + followSpeed * deltaSeconds);
+  const currentMeter = Math.floor(current);
+  const nextMeter = Math.floor(next);
+
+  if (nextMeter > currentMeter + 1) {
+    return Math.min(target, currentMeter + 1 + 0.001);
+  }
+
+  return next;
 }
 
 function preloadBrandLogo(timeoutMs = 1500) {
@@ -1360,18 +1396,12 @@ export default function Home() {
         ? sensorSnapshot.sample.speedMps
         : 0;
 
-      if (distance <= visualDistance || currentSpeedMps <= 0) {
-        visualDistance = distance;
-      } else {
-        const catchupSpeedMps = Math.min(
-          12,
-          Math.max(4, currentSpeedMps * 1.5),
-        );
-        visualDistance = Math.min(
-          distance,
-          visualDistance + catchupSpeedMps * frameSeconds,
-        );
-      }
+      visualDistance = advanceDisplayDistance(
+        visualDistance,
+        distance,
+        frameSeconds,
+        currentSpeedMps,
+      );
 
       if (
         baseSession.challengeType === "distance" &&
