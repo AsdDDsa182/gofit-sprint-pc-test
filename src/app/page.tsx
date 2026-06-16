@@ -123,17 +123,14 @@ const COPY = {
   sensorNoDevice: "\uc5f0\uacb0\ub41c \uc13c\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4",
   sensorNoSignal: "\uc218\uc2e0\ub41c \uc2e0\ud638\uac00 \uc5c6\uc2b5\ub2c8\ub2e4",
   sensorScan: "\ub7ec\ub2dd \uc13c\uc11c \uac80\uc0c9",
-  sensorConnect: "\uace0\uc815 \uc13c\uc11c \uc5f0\uacb0",
-  sensorDisconnect: "\uc5f0\uacb0 \ud574\uc81c",
-  sensorPreferred: "\uace0\uc815 \uc13c\uc11c",
-  sensorNoPreferred: "\uace0\uc815\ub41c \ub7ec\ub2dd \uc13c\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4",
   sensorSelect: "\uc774 \uc13c\uc11c\ub85c \uace0\uc815",
-  sensorSelected: "\uace0\uc815\ub428",
-  sensorClearPreferred: "\uace0\uc815 \ud574\uc81c",
+  sensorDeviceConnecting: "\uc5f0\uacb0\uc911...",
+  sensorDeviceConnected: "\uc5f0\uacb0\ub428",
+  sensorDeviceDisconnecting: "\ud574\uc81c\uc911...",
   sensorRawSpeed: "\uc6d0\ubcf8 \uc18d\ub3c4",
-  sensorPreferredRequired:
-    "\uc124\uc815\uc5d0\uc11c \ub7ec\ub2dd \uc13c\uc11c\ub97c \uba3c\uc800 \uac80\uc0c9\ud558\uace0 \uace0\uc815\ud574\uc8fc\uc138\uc694.",
-  sensorWaitingDevices: "\uac80\uc0c9\ud558\uba74 \ub7ec\ub2dd \uc13c\uc11c\uac00 \uc5ec\uae30\uc5d0 \ud45c\uc2dc\ub429\ub2c8\ub2e4",
+  sensorSearchLoading: "\uc13c\uc11c \uac80\uc0c9\uc911...",
+  sensorSearchEmpty: "\ubc1c\uacac\ub41c \ub7ec\ub2dd \uc13c\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4",
+  sensorSearchAgain: "\ub2e4\uc2dc \uac80\uc0c9",
 } as const;
 
 const SECOND_SUFFIX = "\ucd08";
@@ -359,6 +356,15 @@ function toReadySensorState(snapshot: RunnSensorSnapshot): ReadySensorState {
   return "idle";
 }
 
+function isRunnSensorConnected(snapshot: RunnSensorSnapshot) {
+  return (
+    snapshot.connectedDevice !== null &&
+    (snapshot.status === "connected" ||
+      snapshot.status === "receiving" ||
+      snapshot.status === "ready")
+  );
+}
+
 function formatSensorStatus(snapshot: RunnSensorSnapshot) {
   if (snapshot.status === "scanning") {
     return COPY.runnSensorScanning;
@@ -390,10 +396,6 @@ function formatSensorDeviceName(snapshot: RunnSensorSnapshot) {
     return COPY.sensorNoDevice;
   }
 
-  return device.name ? `${device.name} (${device.deviceId})` : device.deviceId;
-}
-
-function formatSensorDevice(device: RunnSensorDevice | PreferredRunnSensor) {
   return device.name ? `${device.name} (${device.deviceId})` : device.deviceId;
 }
 
@@ -434,6 +436,32 @@ function toPreferredRunnSensor(device: RunnSensorDevice): PreferredRunnSensor {
     name: device.name,
     selectedAt: new Date().toISOString(),
   };
+}
+
+function isLegacyMockRunnSensor(deviceId: string, name: string | null) {
+  return [deviceId, name]
+    .filter((value): value is string => typeof value === "string")
+    .some((value) => value.toLowerCase().includes("mock"));
+}
+
+function getSensorDialogDevices(snapshot: RunnSensorSnapshot) {
+  const devices: RunnSensorDevice[] = [];
+  const addDevice = (device: RunnSensorDevice | null) => {
+    if (!device) {
+      return;
+    }
+
+    if (devices.some((knownDevice) => knownDevice.deviceId === device.deviceId)) {
+      return;
+    }
+
+    devices.push(device);
+  };
+
+  addDevice(snapshot.connectedDevice);
+  snapshot.discoveredDevices.forEach(addDevice);
+
+  return devices;
 }
 
 function toPositiveNumber(value: string, fallback: number) {
@@ -551,9 +579,16 @@ function readPreferredRunnSensor(): PreferredRunnSensor | null {
       return null;
     }
 
+    const name = typeof parsed.name === "string" ? parsed.name : null;
+
+    if (isLegacyMockRunnSensor(parsed.deviceId, name)) {
+      window.localStorage.removeItem(SENSOR_SETTINGS_STORAGE_KEY);
+      return null;
+    }
+
     return {
       deviceId: parsed.deviceId,
-      name: typeof parsed.name === "string" ? parsed.name : null,
+      name,
       selectedAt:
         typeof parsed.selectedAt === "string"
           ? parsed.selectedAt
@@ -664,6 +699,11 @@ export default function Home() {
   );
   const [preferredSensor, setPreferredSensor] =
     useState<PreferredRunnSensor | null>(null);
+  const [isSensorSearchOpen, setIsSensorSearchOpen] = useState(false);
+  const [connectingSensorDeviceId, setConnectingSensorDeviceId] =
+    useState<string | null>(null);
+  const [disconnectingSensorDeviceId, setDisconnectingSensorDeviceId] =
+    useState<string | null>(null);
   const [isReturningHome, setIsReturningHome] = useState(false);
   const sessionRef = useRef<MachineSession | null>(null);
   const sensorProviderRef = useRef<RunnSensorProvider | null>(null);
@@ -734,33 +774,85 @@ export default function Home() {
   }
 
   function scanSensors() {
+    setIsSensorSearchOpen(true);
     void getSensorProvider().scan();
   }
 
-  function connectSensor() {
-    if (!preferredSensor) {
+  function closeSensorSearch() {
+    setIsSensorSearchOpen(false);
+  }
+
+  async function connectSensorDevice(device: RunnSensorDevice) {
+    if (connectingSensorDeviceId || disconnectingSensorDeviceId) {
       return;
     }
 
-    void getSensorProvider().connect({
-      deviceId: preferredSensor.deviceId,
-      deviceName: preferredSensor.name,
-    });
+    const sensorProvider = getSensorProvider();
+    const snapshot = sensorProvider.getSnapshot();
+
+    if (isRunnSensorConnected(snapshot)) {
+      return;
+    }
+
+    setConnectingSensorDeviceId(device.deviceId);
+
+    try {
+      await sensorProvider.connect({
+        deviceId: device.deviceId,
+        deviceName: device.name,
+      });
+
+      const nextSnapshot = sensorProvider.getSnapshot();
+
+      if (
+        isRunnSensorConnected(nextSnapshot) &&
+        nextSnapshot.connectedDevice?.deviceId === device.deviceId
+      ) {
+        const nextSensor = toPreferredRunnSensor(
+          nextSnapshot.connectedDevice ?? device,
+        );
+        setPreferredSensor(nextSensor);
+        writePreferredRunnSensor(nextSensor);
+      } else {
+        setPreferredSensor(null);
+        writePreferredRunnSensor(null);
+      }
+    } finally {
+      setConnectingSensorDeviceId((currentDeviceId) =>
+        currentDeviceId === device.deviceId ? null : currentDeviceId,
+      );
+    }
   }
 
-  function disconnectSensor() {
+  function disconnectSensorDevice(device: RunnSensorDevice) {
+    if (disconnectingSensorDeviceId) {
+      return;
+    }
+
+    setDisconnectingSensorDeviceId(device.deviceId);
     getSensorProvider().disconnect();
-  }
-
-  function selectSensor(device: RunnSensorDevice) {
-    const nextSensor = toPreferredRunnSensor(device);
-    setPreferredSensor(nextSensor);
-    writePreferredRunnSensor(nextSensor);
-  }
-
-  function clearPreferredSensor() {
     setPreferredSensor(null);
     writePreferredRunnSensor(null);
+
+    window.setTimeout(() => {
+      setDisconnectingSensorDeviceId((currentDeviceId) =>
+        currentDeviceId === device.deviceId ? null : currentDeviceId,
+      );
+    }, 300);
+  }
+
+  function handleSensorDeviceAction(device: RunnSensorDevice) {
+    const snapshot = getSensorProvider().getSnapshot();
+
+    if (
+      isRunnSensorConnected(snapshot) &&
+      snapshot.connectedDevice?.deviceId === device.deviceId
+    ) {
+      disconnectSensorDevice(device);
+      return;
+    }
+
+    void connectSensorDevice(device);
   }
 
   function syncDraftFromConfig(nextConfig = config) {
@@ -1407,13 +1499,13 @@ export default function Home() {
           onSave={saveSettings}
           activeCategory={settingsCategory}
           pendingSettingsChange={pendingSettingsChange}
-          preferredSensor={preferredSensor}
           sensorSnapshot={sensorSnapshot}
-          onPreferredSensorClear={clearPreferredSensor}
-          onSensorConnect={connectSensor}
-          onSensorDisconnect={disconnectSensor}
+          isSensorSearchOpen={isSensorSearchOpen}
+          connectingSensorDeviceId={connectingSensorDeviceId}
+          disconnectingSensorDeviceId={disconnectingSensorDeviceId}
+          onSensorDeviceAction={handleSensorDeviceAction}
+          onSensorSearchClose={closeSensorSearch}
           onSensorScan={scanSensors}
-          onSensorSelect={selectSensor}
         />
       ) : null}
 
@@ -1541,11 +1633,17 @@ function AppBootScreen() {
       aria-live="polite"
       className="app-boot-screen flex items-center justify-center text-center"
     >
-      <div className="app-boot-content grid justify-items-center">
-        <p className="app-boot-label font-black">{COPY.loading}</p>
-        <div className="app-boot-line" aria-hidden="true" />
-      </div>
+      <AppLoadingIndicator label={COPY.loading} />
     </section>
+  );
+}
+
+function AppLoadingIndicator({ label }: { label: string }) {
+  return (
+    <div className="app-boot-content grid justify-items-center">
+      <p className="app-boot-label font-black">{label}</p>
+      <div className="app-boot-line" aria-hidden="true" />
+    </div>
   );
 }
 
@@ -1862,19 +1960,21 @@ function SettingsView({
   onIdleScreenToggle,
   onRequestReset,
   onSave,
-  onPreferredSensorClear,
-  onSensorConnect,
-  onSensorDisconnect,
+  onSensorDeviceAction,
+  onSensorSearchClose,
   onSensorScan,
-  onSensorSelect,
   pendingSettingsChange,
-  preferredSensor,
   sensorSnapshot,
+  isSensorSearchOpen,
+  connectingSensorDeviceId,
+  disconnectingSensorDeviceId,
 }: {
   activeCategory: SettingsCategory;
   challengeScreenMedia: LocalMediaState | null;
+  connectingSensorDeviceId: string | null;
   customDraftDistance: string;
   customDraftTime: string;
+  disconnectingSensorDeviceId: string | null;
   draftDistancePreset: string;
   draftTimePreset: string;
   draftType: ChallengeType;
@@ -1882,6 +1982,7 @@ function SettingsView({
   idleScreenMedia: LocalMediaState | null;
   isChallengeMediaEnabled: boolean;
   isIdleScreenEnabled: boolean;
+  isSensorSearchOpen: boolean;
   onChallengeMediaChange: (event: ChangeEvent<HTMLInputElement>) => void;
   onChallengeMediaRemove: () => void;
   onChallengeMediaToggle: (value: boolean) => void;
@@ -1900,13 +2001,10 @@ function SettingsView({
   onIdleScreenToggle: (value: boolean) => void;
   onRequestReset: () => void;
   onSave: () => void;
-  onPreferredSensorClear: () => void;
-  onSensorConnect: () => void;
-  onSensorDisconnect: () => void;
+  onSensorDeviceAction: (device: RunnSensorDevice) => void;
+  onSensorSearchClose: () => void;
   onSensorScan: () => void;
-  onSensorSelect: (device: RunnSensorDevice) => void;
   pendingSettingsChange: PendingSettingsChange | null;
-  preferredSensor: PreferredRunnSensor | null;
   sensorSnapshot: RunnSensorSnapshot;
 }) {
   const confirmationTitle =
@@ -2156,13 +2254,13 @@ function SettingsView({
             </SettingsMediaPanel>
           ) : (
             <SensorConnectionPanel
-              preferredSensor={preferredSensor}
+              connectingSensorDeviceId={connectingSensorDeviceId}
+              disconnectingSensorDeviceId={disconnectingSensorDeviceId}
+              isSearchOpen={isSensorSearchOpen}
               sensorSnapshot={sensorSnapshot}
-              onClearPreferred={onPreferredSensorClear}
-              onConnect={onSensorConnect}
-              onDisconnect={onSensorDisconnect}
+              onDeviceAction={onSensorDeviceAction}
+              onSearchClose={onSensorSearchClose}
               onScan={onSensorScan}
-              onSelect={onSensorSelect}
             />
           )}
         </div>
@@ -2172,35 +2270,28 @@ function SettingsView({
 }
 
 function SensorConnectionPanel({
-  preferredSensor,
+  connectingSensorDeviceId,
+  disconnectingSensorDeviceId,
+  isSearchOpen,
   sensorSnapshot,
-  onClearPreferred,
-  onConnect,
-  onDisconnect,
+  onDeviceAction,
+  onSearchClose,
   onScan,
-  onSelect,
 }: {
-  preferredSensor: PreferredRunnSensor | null;
+  connectingSensorDeviceId: string | null;
+  disconnectingSensorDeviceId: string | null;
+  isSearchOpen: boolean;
   sensorSnapshot: RunnSensorSnapshot;
-  onClearPreferred: () => void;
-  onConnect: () => void;
-  onDisconnect: () => void;
+  onDeviceAction: (device: RunnSensorDevice) => void;
+  onSearchClose: () => void;
   onScan: () => void;
-  onSelect: (device: RunnSensorDevice) => void;
 }) {
   const sample = sensorSnapshot.sample;
-  const canScan =
-    sensorSnapshot.status === "idle" || sensorSnapshot.status === "error";
-  const canConnect =
-    !!preferredSensor &&
-    (sensorSnapshot.status === "idle" ||
-      sensorSnapshot.status === "scanning" ||
-      sensorSnapshot.status === "error");
-  const canDisconnect =
-    sensorSnapshot.connectedDevice !== null &&
-    (sensorSnapshot.status === "connected" ||
-      sensorSnapshot.status === "receiving" ||
-      sensorSnapshot.status === "ready");
+  const devices = getSensorDialogDevices(sensorSnapshot);
+  const isBusy =
+    sensorSnapshot.status === "connecting" ||
+    connectingSensorDeviceId !== null ||
+    disconnectingSensorDeviceId !== null;
 
   return (
     <div className="sensor-panel min-h-0 flex-1 overflow-auto">
@@ -2212,93 +2303,33 @@ function SensorConnectionPanel({
           </p>
         </div>
 
-        <div className="sensor-panel-actions grid shrink-0 grid-cols-3 gap-3">
+        <div className="sensor-panel-actions grid shrink-0 gap-3">
           <button
             type="button"
             className="sensor-action-button rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel)] px-5 py-3 text-base font-black text-white disabled:border-[var(--color-line)] disabled:bg-[var(--color-panel-muted)] disabled:text-neutral-600"
             onClick={onScan}
-            disabled={!canScan}
+            disabled={isBusy}
           >
             {COPY.sensorScan}
-          </button>
-          <button
-            type="button"
-            className="sensor-action-button rounded-2xl border border-[var(--color-brand-yellow)] bg-[var(--color-brand-yellow)] px-5 py-3 text-base font-black text-black disabled:border-[var(--color-line)] disabled:bg-[var(--color-panel-muted)] disabled:text-neutral-600"
-            onClick={onConnect}
-            disabled={!canConnect}
-          >
-            {COPY.sensorConnect}
-          </button>
-          <button
-            type="button"
-            className="sensor-action-button rounded-2xl border border-[var(--color-danger)] bg-[var(--color-danger-bg)] px-5 py-3 text-base font-black text-red-200 disabled:border-[var(--color-line)] disabled:bg-[var(--color-panel-muted)] disabled:text-neutral-600"
-            onClick={onDisconnect}
-            disabled={!canDisconnect}
-          >
-            {COPY.sensorDisconnect}
           </button>
         </div>
       </div>
 
-      <div className="sensor-device-list mt-5 rounded-3xl border border-[var(--color-line)] bg-[var(--color-panel)] p-5">
-        <div className="flex items-center justify-between gap-4">
-          <p className="text-lg font-black text-neutral-200">
-            {COPY.sensorDiscoveredDevices}
-          </p>
-          <button
-            type="button"
-            className="rounded-2xl border border-[var(--color-line)] bg-black/30 px-4 py-2 text-sm font-black text-neutral-200 disabled:text-neutral-600"
-            onClick={onClearPreferred}
-            disabled={!preferredSensor}
-          >
-            {COPY.sensorClearPreferred}
-          </button>
-        </div>
-        {sensorSnapshot.discoveredDevices.length > 0 ? (
-          <ul className="mt-4 grid gap-3">
-            {sensorSnapshot.discoveredDevices.map((device) => (
-              <li
-                key={device.deviceId}
-                className="sensor-device-row grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-4 rounded-2xl border border-[var(--color-line)] bg-black/30 px-4 py-3"
-              >
-                <span className="min-w-0">
-                  <span className="block truncate text-base font-black text-white">
-                    {device.name ?? "\uc774\ub984 \uc5c6\uc74c"}
-                  </span>
-                  <span className="mt-1 block truncate text-sm font-bold text-neutral-500">
-                    {device.deviceId}
-                  </span>
-                </span>
-                <span className="text-sm font-black text-[var(--color-brand-yellow)]">
-                  {device.rssi === null ? "-" : `${device.rssi} dBm`}
-                </span>
-                <button
-                  type="button"
-                  className="rounded-xl border border-[var(--color-brand-yellow)] bg-[var(--color-brand-yellow)] px-4 py-2 text-sm font-black text-black disabled:border-[var(--color-line)] disabled:bg-[var(--color-panel-muted)] disabled:text-neutral-600"
-                  onClick={() => onSelect(device)}
-                  disabled={preferredSensor?.deviceId === device.deviceId}
-                >
-                  {preferredSensor?.deviceId === device.deviceId
-                    ? COPY.sensorSelected
-                    : COPY.sensorSelect}
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-4 text-base font-bold text-neutral-500">
-            {COPY.sensorWaitingDevices}
-          </p>
-        )}
-      </div>
+      {isSearchOpen ? (
+        <SensorSearchDialog
+          connectingSensorDeviceId={connectingSensorDeviceId}
+          devices={devices}
+          disconnectingSensorDeviceId={disconnectingSensorDeviceId}
+          sensorSnapshot={sensorSnapshot}
+          onClose={onSearchClose}
+          onDeviceAction={onDeviceAction}
+          onScan={onScan}
+        />
+      ) : null}
 
       <div className="sensor-metric-grid mt-5 grid grid-cols-3 gap-3">
         <SensorMetric label={COPY.sensorStatus} value={formatSensorStatus(sensorSnapshot)} />
         <SensorMetric label={COPY.sensorDevice} value={formatSensorDeviceName(sensorSnapshot)} />
-        <SensorMetric
-          label={COPY.sensorPreferred}
-          value={preferredSensor ? formatSensorDevice(preferredSensor) : COPY.sensorNoPreferred}
-        />
         <SensorMetric label={COPY.sensorLastSignal} value={formatSensorSignalAge(sample)} />
         <SensorMetric label={COPY.sensorSpeed} value={formatSensorSpeed(sample)} />
         <SensorMetric label={COPY.sensorRawSpeed} value={formatSensorRawSpeed(sample)} />
@@ -2317,6 +2348,143 @@ function SensorConnectionPanel({
           {sensorSnapshot.errorMessage}
         </p>
       ) : null}
+    </div>
+  );
+}
+
+function SensorSearchDialog({
+  connectingSensorDeviceId,
+  devices,
+  disconnectingSensorDeviceId,
+  sensorSnapshot,
+  onClose,
+  onDeviceAction,
+  onScan,
+}: {
+  connectingSensorDeviceId: string | null;
+  devices: RunnSensorDevice[];
+  disconnectingSensorDeviceId: string | null;
+  sensorSnapshot: RunnSensorSnapshot;
+  onClose: () => void;
+  onDeviceAction: (device: RunnSensorDevice) => void;
+  onScan: () => void;
+}) {
+  const isScanning = sensorSnapshot.status === "scanning";
+  const isConnecting = sensorSnapshot.status === "connecting";
+  const connectedDeviceId = isRunnSensorConnected(sensorSnapshot)
+    ? sensorSnapshot.connectedDevice?.deviceId ?? null
+    : null;
+  const hasPendingAction =
+    isConnecting ||
+    connectingSensorDeviceId !== null ||
+    disconnectingSensorDeviceId !== null;
+
+  return (
+    <div
+      aria-modal="true"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 px-6 py-6"
+      role="dialog"
+    >
+      <div className="grid max-h-full w-full max-w-3xl grid-rows-[auto_minmax(0,1fr)] rounded-[2rem] border border-[var(--color-line)] bg-[var(--color-bg)] p-6 shadow-2xl">
+        <div className="flex items-center justify-between gap-4 border-b border-[var(--color-line)] pb-4">
+          <div>
+            <p className="font-display text-sm font-black text-[var(--color-brand-yellow)]">
+              SENSOR
+            </p>
+            <h3 className="mt-1 text-3xl font-black">
+              {COPY.sensorDiscoveredDevices}
+            </h3>
+          </div>
+          <button
+            type="button"
+            aria-label={COPY.closeSettings}
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-[var(--color-line)] bg-[var(--color-panel)] text-white"
+            onClick={onClose}
+          >
+            <X aria-hidden="true" size={24} strokeWidth={2.8} />
+          </button>
+        </div>
+
+        <div className="min-h-0 overflow-auto pt-5">
+          {isScanning ? (
+            <div className="flex min-h-80 items-center justify-center text-center">
+              <AppLoadingIndicator label={COPY.sensorSearchLoading} />
+            </div>
+          ) : devices.length > 0 ? (
+            <ul className="grid gap-3">
+              {devices.map((device) => {
+                const isConnectedDevice = connectedDeviceId === device.deviceId;
+                const isConnectingDevice =
+                  connectingSensorDeviceId === device.deviceId;
+                const isDisconnectingDevice =
+                  disconnectingSensorDeviceId === device.deviceId;
+                const isDisabled =
+                  (hasPendingAction && !isConnectingDevice && !isDisconnectingDevice) ||
+                  (!!connectedDeviceId && !isConnectedDevice);
+                const label = isDisconnectingDevice
+                  ? COPY.sensorDeviceDisconnecting
+                  : isConnectingDevice
+                    ? COPY.sensorDeviceConnecting
+                    : isConnectedDevice
+                      ? COPY.sensorDeviceConnected
+                      : COPY.sensorSelect;
+
+                return (
+                  <li
+                    key={device.deviceId}
+                    className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-4 rounded-2xl border border-[var(--color-line)] bg-black/30 px-4 py-3"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate text-base font-black text-white">
+                        {device.name ?? "\uc774\ub984 \uc5c6\uc74c"}
+                      </span>
+                      <span className="mt-1 block truncate text-sm font-bold text-neutral-500">
+                        {device.deviceId}
+                      </span>
+                    </span>
+                    <span className="text-sm font-black text-[var(--color-brand-yellow)]">
+                      {device.rssi === null ? "-" : `${device.rssi} dBm`}
+                    </span>
+                    <button
+                      type="button"
+                      className="rounded-xl border border-[var(--color-brand-yellow)] bg-[var(--color-brand-yellow)] px-4 py-2 text-sm font-black text-black disabled:border-[var(--color-line)] disabled:bg-[var(--color-panel-muted)] disabled:text-neutral-600"
+                      onClick={() => onDeviceAction(device)}
+                      disabled={isDisabled}
+                    >
+                      {label}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <div className="grid min-h-80 place-items-center rounded-3xl border border-[var(--color-line)] bg-[var(--color-panel)] p-8 text-center">
+              <p className="text-xl font-black text-neutral-300">
+                {COPY.sensorSearchEmpty}
+              </p>
+            </div>
+          )}
+
+          {!isScanning && sensorSnapshot.errorMessage ? (
+            <p className="mt-4 rounded-2xl border border-[var(--color-danger)] bg-[var(--color-danger-bg)] px-5 py-4 text-base font-bold text-red-100">
+              {sensorSnapshot.errorMessage}
+            </p>
+          ) : null}
+
+          {!isScanning && !connectedDeviceId ? (
+            <div className="mt-5 flex justify-end">
+              <button
+                type="button"
+                className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel)] px-5 py-3 text-base font-black text-white disabled:text-neutral-600"
+                onClick={onScan}
+                disabled={hasPendingAction}
+              >
+                {COPY.sensorSearchAgain}
+              </button>
+            </div>
+          ) : null}
+        </div>
+      </div>
     </div>
   );
 }
