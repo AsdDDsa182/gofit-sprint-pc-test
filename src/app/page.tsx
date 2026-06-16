@@ -131,10 +131,6 @@ const COPY = {
   sensorSelected: "\uace0\uc815\ub428",
   sensorClearPreferred: "\uace0\uc815 \ud574\uc81c",
   sensorRawSpeed: "\uc6d0\ubcf8 \uc18d\ub3c4",
-  sensorTotalDistance: "\uc13c\uc11c \ub204\uc801\uac70\ub9ac",
-  sensorDistanceSource: "\uac70\ub9ac \uc18c\uc2a4",
-  sensorFtmsDistance: "FTMS \ub204\uc801\uac70\ub9ac",
-  sensorRscDistance: "RSC \ub204\uc801\uac70\ub9ac",
   sensorPreferredRequired:
     "\uc124\uc815\uc5d0\uc11c RUNN \uc13c\uc11c\ub97c \uba3c\uc800 \uac80\uc0c9\ud558\uace0 \uace0\uc815\ud574\uc8fc\uc138\uc694.",
   sensorWaitingDevices: "\uc2a4\uce94\ud558\uba74 RUNN \uc13c\uc11c\uac00 \uc5ec\uae30\uc5d0 \ud45c\uc2dc\ub429\ub2c8\ub2e4",
@@ -338,7 +334,8 @@ function hasValidRunnSample(
   return (
     snapshot.sample !== null &&
     Number.isFinite(snapshot.sample.speedMps) &&
-    snapshot.sample.speedMps >= 0
+    snapshot.sample.speedMps >= 0 &&
+    snapshot.sample.speedTimestamp !== null
   );
 }
 
@@ -423,28 +420,6 @@ function formatSensorRawSpeed(sample: RunnSensorSample | null) {
     Number.isFinite(sample.rawSpeedKph)
     ? `${sample.rawSpeedKph.toFixed(2)} kph`
     : "-";
-}
-
-function formatSensorTotalDistance(sample: RunnSensorSample | null) {
-  return formatSensorDistanceValue(sample?.totalDistanceMeters);
-}
-
-function formatSensorDistanceValue(value: number | null | undefined) {
-  return typeof value === "number" && Number.isFinite(value)
-    ? `${value.toFixed(1)}m`
-    : "-";
-}
-
-function formatSensorDistanceSource(sample: RunnSensorSample | null) {
-  if (sample?.totalDistanceSource === "ftms") {
-    return "FTMS";
-  }
-
-  if (sample?.totalDistanceSource === "rsc") {
-    return "RSC";
-  }
-
-  return "-";
 }
 
 function formatNullableSensorValue(value: number | null | undefined, suffix: string) {
@@ -1260,7 +1235,6 @@ export default function Home() {
     const distanceAccumulator = createDistanceAccumulator(
       baseSession.distance,
       startedAt,
-      sensorProvider.getSnapshot().sample,
     );
     const animationFrame: { current: number | null } = { current: null };
 
@@ -1289,7 +1263,7 @@ export default function Home() {
       const elapsedTime = Math.max(0, (now - startedAt) / 1000);
       const sensorSnapshot = sensorProvider.getSnapshot();
       const distance = hasValidRunnSample(sensorSnapshot)
-        ? distanceAccumulator.update(sensorSnapshot.sample)
+        ? distanceAccumulator.update(sensorSnapshot.sample, now)
         : distanceAccumulator.getDistance();
 
       if (
@@ -2334,22 +2308,6 @@ function SensorConnectionPanel({
         <SensorMetric
           label={COPY.sensorCadence}
           value={formatNullableSensorValue(sample?.cadence, " spm")}
-        />
-        <SensorMetric
-          label={COPY.sensorTotalDistance}
-          value={formatSensorTotalDistance(sample)}
-        />
-        <SensorMetric
-          label={COPY.sensorDistanceSource}
-          value={formatSensorDistanceSource(sample)}
-        />
-        <SensorMetric
-          label={COPY.sensorFtmsDistance}
-          value={formatSensorDistanceValue(sample?.ftmsTotalDistanceMeters)}
-        />
-        <SensorMetric
-          label={COPY.sensorRscDistance}
-          value={formatSensorDistanceValue(sample?.rscTotalDistanceMeters)}
         />
       </div>
 

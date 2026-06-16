@@ -1,7 +1,6 @@
 import { BleClient, ScanMode } from "@capacitor-community/bluetooth-le";
 import type { BleDevice, ScanResult } from "@capacitor-community/bluetooth-le";
 import type {
-  RunnDistanceSource,
   RunnSensorConnectOptions,
   RunnSensorDevice,
   RunnSensorListener,
@@ -25,12 +24,7 @@ type RunnPartialSample = {
   rawSpeedMps?: number;
   inclineGrade?: number | null;
   cadence?: number | null;
-  totalDistanceMeters?: number | null;
-  ftmsTotalDistanceMeters?: number | null;
-  rscTotalDistanceMeters?: number | null;
-  totalDistanceSource?: Exclude<RunnDistanceSource, "speed"> | null;
   speedUpdated?: boolean;
-  totalDistanceUpdated?: boolean;
 };
 
 type ScanResultSummary = {
@@ -87,14 +81,6 @@ function matchesTargetDevice(
   );
 }
 
-function readUint24(view: DataView, offset: number) {
-  return (
-    view.getUint8(offset) |
-    (view.getUint8(offset + 1) << 8) |
-    (view.getUint8(offset + 2) << 16)
-  );
-}
-
 function applySpeedDeadband(speedKph: number) {
   const rawSpeedKph = Math.max(0, speedKph);
   const speedKphForDistance =
@@ -135,12 +121,6 @@ function parseFtmsTreadmillData(value: DataView): RunnPartialSample | null {
   }
 
   if (flags & (1 << 2)) {
-    if (value.byteLength >= offset + 3) {
-      partial.ftmsTotalDistanceMeters = readUint24(value, offset);
-      partial.totalDistanceMeters = partial.ftmsTotalDistanceMeters;
-      partial.totalDistanceSource = "ftms";
-      partial.totalDistanceUpdated = true;
-    }
     offset += 3;
   }
 
@@ -212,12 +192,7 @@ function parseRscMeasurement(value: DataView): RunnPartialSample | null {
   }
 
   if (flags & 0x2) {
-    if (value.byteLength >= offset + 4) {
-      partial.rscTotalDistanceMeters = value.getUint32(offset, true) * 0.1;
-      partial.totalDistanceMeters = partial.rscTotalDistanceMeters;
-      partial.totalDistanceSource = "rsc";
-      partial.totalDistanceUpdated = true;
-    }
+    offset += 4;
   }
 
   return partial;
@@ -295,24 +270,12 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
 
     const previous = snapshot.sample;
     const speedUpdated = partial.speedUpdated === true;
-    const totalDistanceUpdated = partial.totalDistanceUpdated === true;
     const speedKph = speedUpdated
       ? partial.speedKph
       : previous?.speedKph ?? 0;
     const speedMps = speedUpdated
       ? partial.speedMps
       : previous?.speedMps ?? 0;
-    const totalDistanceSource = totalDistanceUpdated
-      ? partial.totalDistanceSource ?? null
-      : previous?.totalDistanceSource ?? null;
-    const ftmsTotalDistanceMeters =
-      partial.ftmsTotalDistanceMeters !== undefined
-        ? partial.ftmsTotalDistanceMeters
-        : previous?.ftmsTotalDistanceMeters ?? null;
-    const rscTotalDistanceMeters =
-      partial.rscTotalDistanceMeters !== undefined
-        ? partial.rscTotalDistanceMeters
-        : previous?.rscTotalDistanceMeters ?? null;
 
     if (
       typeof speedMps !== "number" ||
@@ -323,6 +286,7 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
       return;
     }
 
+    const timestamp = performance.now();
     const sample: RunnSensorSample = {
       speedKph,
       speedMps,
@@ -338,15 +302,11 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
           : previous?.inclineGrade ?? null,
       cadence:
         partial.cadence !== undefined ? partial.cadence : previous?.cadence ?? null,
-      totalDistanceMeters: totalDistanceUpdated
-        ? partial.totalDistanceMeters ?? null
-        : previous?.totalDistanceMeters ?? null,
-      ftmsTotalDistanceMeters,
-      rscTotalDistanceMeters,
-      totalDistanceSource,
       speedUpdated,
-      totalDistanceUpdated,
-      timestamp: performance.now(),
+      speedTimestamp: speedUpdated
+        ? timestamp
+        : previous?.speedTimestamp ?? null,
+      timestamp,
       deviceId: connectedDevice.deviceId,
     };
 

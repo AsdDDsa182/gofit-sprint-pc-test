@@ -13,8 +13,6 @@ export type RunnSensorDevice = {
   rssi: number | null;
 };
 
-export type RunnDistanceSource = "ftms" | "rsc" | "speed";
-
 export type RunnSensorSample = {
   speedKph: number;
   speedMps: number;
@@ -22,12 +20,8 @@ export type RunnSensorSample = {
   rawSpeedMps: number | null;
   inclineGrade: number | null;
   cadence: number | null;
-  totalDistanceMeters: number | null;
-  ftmsTotalDistanceMeters: number | null;
-  rscTotalDistanceMeters: number | null;
-  totalDistanceSource: Exclude<RunnDistanceSource, "speed"> | null;
   speedUpdated: boolean;
-  totalDistanceUpdated: boolean;
+  speedTimestamp: number | null;
   timestamp: number;
   deviceId: string | null;
 };

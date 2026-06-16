@@ -33,9 +33,6 @@ function createMockSample(
   const surge = Math.cos(elapsedSeconds * 0.7) * 1.2;
   const speedKph = Math.max(5, baseSpeedKph + wave + surge);
   const speedMps = toMetersPerSecond(speedKph);
-  const totalDistanceMeters =
-    Math.floor((toMetersPerSecond(baseSpeedKph) * elapsedSeconds) / 0.48) *
-    0.48;
 
   return {
     speedKph,
@@ -44,12 +41,8 @@ function createMockSample(
     rawSpeedMps: speedMps,
     inclineGrade: -0.7,
     cadence: Math.round(158 + Math.sin(elapsedSeconds * 1.15) * 8),
-    totalDistanceMeters,
-    ftmsTotalDistanceMeters: totalDistanceMeters,
-    rscTotalDistanceMeters: null,
-    totalDistanceSource: "ftms",
     speedUpdated: true,
-    totalDistanceUpdated: true,
+    speedTimestamp: timestamp,
     timestamp,
     deviceId: MOCK_RUNN_DEVICE_ID,
   };
