@@ -330,7 +330,8 @@ function hasValidRunnSample(
     snapshot.sample !== null &&
     Number.isFinite(snapshot.sample.speedMps) &&
     snapshot.sample.speedMps >= 0 &&
-    snapshot.sample.speedTimestamp !== null
+    (snapshot.sample.speedTimestamp !== null ||
+      snapshot.sample.distanceTimestamp !== null)
   );
 }
 

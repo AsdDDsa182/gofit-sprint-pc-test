@@ -44,6 +44,7 @@ export function createDistanceAccumulator(
 
     update(sample: RunnSensorSample) {
       if (
+        sample.distanceSource === "rsc" &&
         sample.totalDistanceMeters !== null &&
         Number.isFinite(sample.totalDistanceMeters)
       ) {

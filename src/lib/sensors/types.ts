@@ -19,6 +19,7 @@ export type RunnSensorSample = {
   rawSpeedKph: number | null;
   rawSpeedMps: number | null;
   speedSource: "ftms" | "rsc" | null;
+  distanceSource: "ftms" | "rsc" | null;
   totalDistanceMeters: number | null;
   distanceSequence: number;
   distanceTimestamp: number | null;
