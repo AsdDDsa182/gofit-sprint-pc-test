@@ -5,7 +5,6 @@ import type {
   RunnSensorDevice,
   RunnSensorListener,
   RunnSensorProvider,
-  RunnSensorSample,
   RunnSensorSnapshot,
   RunnSensorStatus,
 } from "./types";
@@ -20,6 +19,7 @@ import {
   parseRscMeasurement,
 } from "./runn-ble-measurements";
 import type { RunnPartialSample } from "./runn-ble-measurements";
+import { createRunnSampleResolver } from "./runn-sample-resolver";
 
 const RSC_SPEED_PRIORITY_WINDOW_MS = 2500;
 
@@ -88,7 +88,7 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
   let hasFtmsNotifications = false;
   let hasRscNotifications = false;
   let lastRscSpeedTimestamp: number | null = null;
-  let speedSequence = 0;
+  const sampleResolver = createRunnSampleResolver();
   const listeners = new Set<RunnSensorListener>();
 
   function emit(
@@ -161,51 +161,16 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
       lastRscSpeedTimestamp = timestamp;
     }
 
-    if (speedUpdated) {
-      speedSequence += 1;
-    }
+    const sample = sampleResolver.resolve(
+      { ...partial, speedUpdated },
+      previous,
+      connectedDevice,
+      timestamp,
+    );
 
-    const speedKph = speedUpdated
-      ? partial.speedKph
-      : previous?.speedKph ?? 0;
-    const speedMps = speedUpdated
-      ? partial.speedMps
-      : previous?.speedMps ?? 0;
-
-    if (
-      typeof speedMps !== "number" ||
-      typeof speedKph !== "number" ||
-      !Number.isFinite(speedMps) ||
-      !Number.isFinite(speedKph)
-    ) {
+    if (!sample) {
       return;
     }
-
-    const sample: RunnSensorSample = {
-      speedKph,
-      speedMps,
-      rawSpeedKph: speedUpdated
-        ? partial.rawSpeedKph ?? speedKph
-        : previous?.rawSpeedKph ?? null,
-      rawSpeedMps: speedUpdated
-        ? partial.rawSpeedMps ?? speedMps
-        : previous?.rawSpeedMps ?? null,
-      inclineGrade:
-        partial.inclineGrade !== undefined
-          ? partial.inclineGrade
-          : previous?.inclineGrade ?? null,
-      cadence:
-        partial.cadence !== undefined ? partial.cadence : previous?.cadence ?? null,
-      speedUpdated,
-      speedSequence: speedUpdated
-        ? speedSequence
-        : previous?.speedSequence ?? speedSequence,
-      speedTimestamp: speedUpdated
-        ? timestamp
-        : previous?.speedTimestamp ?? null,
-      timestamp,
-      deviceId: connectedDevice.deviceId,
-    };
 
     emit("receiving", sample, null, connectedDevice);
   }
@@ -388,6 +353,7 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
             hasFtmsNotifications = false;
             hasRscNotifications = false;
             lastRscSpeedTimestamp = null;
+            sampleResolver.reset();
             emit("idle", null, "러닝 센서 연결이 해제되었습니다.", null);
           },
           { timeout: 12000 },
@@ -400,6 +366,7 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
         hasFtmsNotifications = false;
         hasRscNotifications = false;
         lastRscSpeedTimestamp = null;
+        sampleResolver.reset();
         emitError(error);
       }
     },
@@ -415,6 +382,7 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
       const deviceId = activeDeviceId;
       activeDeviceId = null;
       lastRscSpeedTimestamp = null;
+      sampleResolver.reset();
 
       if (hasFtmsNotifications) {
         void BleClient.stopNotifications(

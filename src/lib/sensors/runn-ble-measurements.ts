@@ -14,6 +14,7 @@ export type RunnPartialSample = {
   speedMps?: number;
   rawSpeedKph?: number;
   rawSpeedMps?: number;
+  totalDistanceMeters?: number | null;
   inclineGrade?: number | null;
   cadence?: number | null;
   speedUpdated?: boolean;
@@ -34,6 +35,14 @@ function applySpeedDeadband(speedKph: number) {
 
 export function normalizeUuid(uuid: string) {
   return uuid.toLowerCase();
+}
+
+function getUint24(value: DataView, byteOffset: number) {
+  return (
+    value.getUint8(byteOffset) |
+    (value.getUint8(byteOffset + 1) << 8) |
+    (value.getUint8(byteOffset + 2) << 16)
+  );
 }
 
 export function parseFtmsTreadmillData(value: DataView): RunnPartialSample | null {
@@ -63,6 +72,9 @@ export function parseFtmsTreadmillData(value: DataView): RunnPartialSample | nul
   }
 
   if (flags & (1 << 2)) {
+    if (value.byteLength >= offset + 3) {
+      partial.totalDistanceMeters = getUint24(value, offset);
+    }
     offset += 3;
   }
 
@@ -135,6 +147,9 @@ export function parseRscMeasurement(value: DataView): RunnPartialSample | null {
   }
 
   if (flags & 0x2) {
+    if (value.byteLength >= offset + 4) {
+      partial.totalDistanceMeters = value.getUint32(offset, true) / 10;
+    }
     offset += 4;
   }
 

@@ -117,7 +117,6 @@ const COPY = {
   sensorDevice: "\uc5f0\uacb0 \uae30\uae30",
   sensorLastSignal: "\ub9c8\uc9c0\ub9c9 \uc218\uc2e0",
   sensorSpeed: "\uc18d\ub3c4",
-  sensorIncline: "\uacbd\uc0ac\ub3c4",
   sensorCadence: "\ucf00\uc774\ub358\uc2a4",
   sensorDiscoveredDevices: "\ubc1c\uacac\ub41c \uae30\uae30",
   sensorNoDevice: "\uc5f0\uacb0\ub41c \uc13c\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4",
@@ -127,7 +126,6 @@ const COPY = {
   sensorDeviceConnecting: "\uc5f0\uacb0\uc911...",
   sensorDeviceConnected: "\uc5f0\uacb0\ub428",
   sensorDeviceDisconnecting: "\ud574\uc81c\uc911...",
-  sensorRawSpeed: "\uc6d0\ubcf8 \uc18d\ub3c4",
   sensorSearchLoading: "\uc13c\uc11c \uac80\uc0c9\uc911...",
   sensorSearchEmpty: "\ubc1c\uacac\ub41c \ub7ec\ub2dd \uc13c\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4",
   sensorSearchAgain: "\ub2e4\uc2dc \uac80\uc0c9",
@@ -417,13 +415,6 @@ function formatSensorSpeed(sample: RunnSensorSample | null) {
   return sample ? `${sample.speedKph.toFixed(1)} kph` : "-";
 }
 
-function formatSensorRawSpeed(sample: RunnSensorSample | null) {
-  return typeof sample?.rawSpeedKph === "number" &&
-    Number.isFinite(sample.rawSpeedKph)
-    ? `${sample.rawSpeedKph.toFixed(2)} kph`
-    : "-";
-}
-
 function formatNullableSensorValue(value: number | null | undefined, suffix: string) {
   return typeof value === "number" && Number.isFinite(value)
     ? `${value.toFixed(1)}${suffix}`
@@ -657,6 +648,7 @@ export default function Home() {
   const [nickname, setNickname] = useState("");
   const [config, setConfig] = useState<ChallengeConfig>(DEFAULT_CONFIG);
   const [session, setSession] = useState<MachineSession | null>(null);
+  const [displayDistance, setDisplayDistance] = useState(0);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isCurrentRankingOpen, setIsCurrentRankingOpen] = useState(false);
   const [draftType, setDraftType] = useState<ChallengeType>(
@@ -769,6 +761,7 @@ export default function Home() {
     setRankingSnapshot(null);
     setReadySensorState("connecting");
     hasSavedResultRef.current = false;
+    setDisplayDistance(0);
     setSession(createInitialSession(trimmedNickname, config));
     setStage("ready");
   }
@@ -1110,11 +1103,11 @@ export default function Home() {
   const resetChallenge = useCallback(() => {
     setStage("setup");
     setSession(null);
+    setDisplayDistance(0);
     setNickname("");
     setCountdownValue(3);
     setResultCountdown(RESULT_AUTO_RETURN_SECONDS);
     setRankingSnapshot(null);
-    sensorProviderRef.current?.disconnect();
     setReadySensorState("idle");
     setIsCurrentRankingOpen(false);
     hasSavedResultRef.current = false;
@@ -1329,6 +1322,8 @@ export default function Home() {
       startedAt,
     );
     const animationFrame: { current: number | null } = { current: null };
+    let visualDistance = baseSession.distance;
+    let lastFrameAt = startedAt;
 
     if (preferredSensor) {
       void sensorProvider.connect({
@@ -1338,6 +1333,7 @@ export default function Home() {
     }
 
     const finish = (finalDistance: number, finalElapsedTime: number) => {
+      setDisplayDistance(finalDistance);
       setSession((current) =>
         current
           ? {
@@ -1353,10 +1349,28 @@ export default function Home() {
 
     const tick = (now: number) => {
       const elapsedTime = Math.max(0, (now - startedAt) / 1000);
+      const frameSeconds = Math.max(0, (now - lastFrameAt) / 1000);
+      lastFrameAt = now;
       const sensorSnapshot = sensorProvider.getSnapshot();
       const distance = hasValidRunnSample(sensorSnapshot)
         ? distanceAccumulator.update(sensorSnapshot.sample)
         : distanceAccumulator.getDistance();
+      const currentSpeedMps = hasValidRunnSample(sensorSnapshot)
+        ? sensorSnapshot.sample.speedMps
+        : 0;
+
+      if (distance <= visualDistance || currentSpeedMps <= 0) {
+        visualDistance = distance;
+      } else {
+        const catchupSpeedMps = Math.min(
+          12,
+          Math.max(4, currentSpeedMps * 1.5),
+        );
+        visualDistance = Math.min(
+          distance,
+          visualDistance + catchupSpeedMps * frameSeconds,
+        );
+      }
 
       if (
         baseSession.challengeType === "distance" &&
@@ -1386,6 +1400,7 @@ export default function Home() {
             }
           : current,
       );
+      setDisplayDistance(visualDistance);
 
       animationFrame.current = window.requestAnimationFrame(tick);
     };
@@ -1597,6 +1612,7 @@ export default function Home() {
 
       {stage === "running" && session ? (
         <RunningView
+          displayDistance={displayDistance}
           hideMetricUntilWarning={hideMetricUntilWarning}
           media={isChallengeMediaEnabled ? challengeScreenMedia : null}
           session={session}
@@ -2332,11 +2348,6 @@ function SensorConnectionPanel({
         <SensorMetric label={COPY.sensorDevice} value={formatSensorDeviceName(sensorSnapshot)} />
         <SensorMetric label={COPY.sensorLastSignal} value={formatSensorSignalAge(sample)} />
         <SensorMetric label={COPY.sensorSpeed} value={formatSensorSpeed(sample)} />
-        <SensorMetric label={COPY.sensorRawSpeed} value={formatSensorRawSpeed(sample)} />
-        <SensorMetric
-          label={COPY.sensorIncline}
-          value={formatNullableSensorValue(sample?.inclineGrade, "%")}
-        />
         <SensorMetric
           label={COPY.sensorCadence}
           value={formatNullableSensorValue(sample?.cadence, " spm")}
@@ -2629,10 +2640,12 @@ function ToggleSetting({
 }
 
 function RunningView({
+  displayDistance,
   hideMetricUntilWarning,
   media,
   session,
 }: {
+  displayDistance: number;
   hideMetricUntilWarning: boolean;
   media: LocalMediaState | null;
   session: MachineSession;
@@ -2641,15 +2654,16 @@ function RunningView({
     const targetDistance = session.targetDistance ?? 0;
     const remainingDistance = Math.max(0, targetDistance - session.distance);
     const isWarning = Math.ceil(remainingDistance) <= 10;
+    const visibleDistance = Math.min(session.distance, displayDistance);
 
     return (
       <RunningScoreboard
         integerDigits={getIntegerDigitCount(targetDistance)}
         isWarning={isWarning}
         media={media}
-        progress={targetDistance > 0 ? session.distance / targetDistance : 0}
+        progress={targetDistance > 0 ? visibleDistance / targetDistance : 0}
         showMetric={!hideMetricUntilWarning || isWarning}
-        value={formatMeters(session.distance)}
+        value={formatMeters(visibleDistance)}
       />
     );
   }
