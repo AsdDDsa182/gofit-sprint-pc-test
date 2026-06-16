@@ -26,6 +26,7 @@ const RSC_SPEED_PRIORITY_WINDOW_MS = 2500;
 type ScanResultSummary = {
   devices: RunnSensorDevice[];
   targetDevice: RunnSensorDevice | null;
+  cancelled: boolean;
 };
 
 function normalizeDeviceName(name: string | null | undefined) {
@@ -83,6 +84,7 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
   };
   let activeDeviceId: string | null = null;
   let scanRequestId = 0;
+  let cancelActiveScan: (() => void) | null = null;
   let hasFtmsNotifications = false;
   let hasRscNotifications = false;
   let lastRscSpeedTimestamp: number | null = null;
@@ -219,12 +221,13 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
       let isSettled = false;
       let targetDevice: RunnSensorDevice | null = null;
 
-      const finish = (error: Error | null = null) => {
+      const finish = (error: Error | null = null, cancelled = false) => {
         if (isSettled || requestId !== scanRequestId) {
           return;
         }
 
         isSettled = true;
+        cancelActiveScan = null;
 
         if (timeoutId !== null) {
           window.clearTimeout(timeoutId);
@@ -240,8 +243,11 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
         resolve({
           devices: snapshot.discoveredDevices,
           targetDevice,
+          cancelled,
         });
       };
+
+      cancelActiveScan = () => finish(null, true);
 
       timeoutId = window.setTimeout(() => {
         finish();
@@ -345,16 +351,20 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
       try {
         emit("scanning", snapshot.sample, null, null, []);
         await prepareBluetooth();
-        await scanForRunnDevices(undefined, false);
-        emit("idle", snapshot.sample, null, null, snapshot.discoveredDevices);
+        const scanResult = await scanForRunnDevices(undefined, false);
+
+        if (!scanResult.cancelled) {
+          emit("idle", snapshot.sample, null, null, snapshot.discoveredDevices);
+        }
       } catch (error) {
         emitError(error);
       }
     },
 
     async connect(options) {
-      if (
-        snapshot.status === "scanning" ||
+      if (snapshot.status === "scanning") {
+        cancelActiveScan?.();
+      } else if (
         snapshot.status === "connecting" ||
         snapshot.status === "connected" ||
         snapshot.status === "receiving" ||
@@ -364,7 +374,7 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
       }
 
       try {
-        emit("scanning", snapshot.sample, null, null, []);
+        emit("connecting", snapshot.sample, null, null, snapshot.discoveredDevices);
         await prepareBluetooth();
 
         const device = await findRunnDevice(options);
@@ -395,8 +405,7 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
     },
 
     disconnect() {
-      scanRequestId += 1;
-      void BleClient.stopLEScan().catch(() => undefined);
+      cancelActiveScan?.();
 
       if (!activeDeviceId) {
         emit("idle", null, null, null, snapshot.discoveredDevices);

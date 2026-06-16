@@ -2193,7 +2193,9 @@ function SensorConnectionPanel({
     sensorSnapshot.status === "idle" || sensorSnapshot.status === "error";
   const canConnect =
     !!preferredSensor &&
-    (sensorSnapshot.status === "idle" || sensorSnapshot.status === "error");
+    (sensorSnapshot.status === "idle" ||
+      sensorSnapshot.status === "scanning" ||
+      sensorSnapshot.status === "error");
   const canDisconnect =
     sensorSnapshot.connectedDevice !== null &&
     (sensorSnapshot.status === "connected" ||
