@@ -3,7 +3,7 @@ import type { RunnSensorSample } from "./types";
 const STOPPED_SPEED_KPH = 0.2;
 const MAX_SAMPLE_GAP_MS = 1000;
 const MAX_PLAUSIBLE_SPEED_MPS = 12;
-const STOP_CONFIRM_MS = 800;
+const STOP_CONFIRM_MS = 2200;
 const MAX_DISTANCE_CHUNK_METERS = 8;
 
 function clampSpeedMps(speedMps: number) {
@@ -29,7 +29,7 @@ export function createDistanceAccumulator(
   let lastSpeedTimestamp = initialTimestamp;
   let lastDistanceSequence: number | null = null;
   let lastSensorDistanceMeters: number | null = null;
-  let lastMotionTimestamp: number | null = null;
+  let lastDistanceIncreaseTimestamp: number | null = null;
   let needsMovementBaseline = false;
 
   return {
@@ -43,7 +43,7 @@ export function createDistanceAccumulator(
       lastSpeedTimestamp = nextTimestamp;
       lastDistanceSequence = null;
       lastSensorDistanceMeters = null;
-      lastMotionTimestamp = null;
+      lastDistanceIncreaseTimestamp = null;
       needsMovementBaseline = false;
     },
 
@@ -57,26 +57,24 @@ export function createDistanceAccumulator(
         const currentTimestamp = sample.distanceTimestamp ?? sample.timestamp;
         const currentSpeedMps = getEffectiveSpeedMps(sample);
         const hasMotionSignal =
-          currentSpeedMps > 0 || (sample.cadence !== null && sample.cadence > 0);
+          sample.cadence !== null ? sample.cadence > 0 : currentSpeedMps > 0;
 
         if (lastSensorDistanceMeters === null) {
           lastSensorDistanceMeters = currentSensorDistance;
-          if (hasMotionSignal) {
-            lastMotionTimestamp = currentTimestamp;
-          }
+          lastDistanceIncreaseTimestamp = currentTimestamp;
           return distance;
         }
 
         const distanceDelta = currentSensorDistance - lastSensorDistanceMeters;
         const hasDistanceIncrease = distanceDelta > 0;
         const isConfirmedStop =
-          !hasMotionSignal &&
           !hasDistanceIncrease &&
-          lastMotionTimestamp !== null &&
-          currentTimestamp - lastMotionTimestamp >= STOP_CONFIRM_MS;
+          !hasMotionSignal &&
+          lastDistanceIncreaseTimestamp !== null &&
+          currentTimestamp - lastDistanceIncreaseTimestamp >= STOP_CONFIRM_MS;
 
-        if (hasMotionSignal || hasDistanceIncrease) {
-          lastMotionTimestamp = currentTimestamp;
+        if (hasDistanceIncrease) {
+          lastDistanceIncreaseTimestamp = currentTimestamp;
         }
 
         if (isConfirmedStop) {

@@ -2,7 +2,7 @@ import type { RunnPartialSample } from "./runn-ble-measurements";
 import type { RunnSensorDevice, RunnSensorSample } from "./types";
 
 const STOPPED_SPEED_KPH = 0.2;
-const MOVEMENT_STALE_MS = 900;
+const STOP_CONFIRM_MS = 1500;
 const MAX_PLAUSIBLE_DISTANCE_DELTA_METERS = 20;
 
 function isFiniteNumber(value: unknown): value is number {
@@ -103,26 +103,29 @@ export function createRunnSampleResolver() {
         }
       }
 
-      const hasMovingCadence = cadence === null || cadence > 0;
-      const hasFreshRscMovement =
+      const hasFreshRscDistance =
         lastRscMovementTimestamp !== null &&
-        timestamp - lastRscMovementTimestamp < MOVEMENT_STALE_MS;
+        timestamp - lastRscMovementTimestamp < STOP_CONFIRM_MS;
       const hasRscDistance = lastRscTotalDistanceMeters !== null;
+      const hasStoppedReport =
+        reportedSpeedKph <= STOPPED_SPEED_KPH &&
+        cadence !== null &&
+        cadence <= 0;
 
       if (
         partial.channel === "rsc" &&
         partial.speedUpdated === true &&
-        reportedSpeedKph > STOPPED_SPEED_KPH &&
-        hasMovingCadence &&
-        (!hasRscDistance || hasFreshRscMovement)
+        reportedSpeedKph > STOPPED_SPEED_KPH
       ) {
         speedMps = reportedSpeedMps;
         speedTimestamp = timestamp;
         speedSource = "rsc";
         speedUpdated = true;
       } else if (
-        (partial.channel === "rsc" && partial.speedUpdated === true) ||
-        (hasRscDistance && !hasFreshRscMovement)
+        partial.channel === "rsc" &&
+        partial.speedUpdated === true &&
+        hasStoppedReport &&
+        (!hasRscDistance || !hasFreshRscDistance)
       ) {
         const wasMoving = speedMps !== 0;
 

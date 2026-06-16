@@ -151,7 +151,7 @@ const LOGO_SRC = "/brand/gofit-sprint-logo.png";
 const LOGO_ALT = "GOFIT SPRINT";
 const DISPLAY_DISTANCE_BASE_FOLLOW_SPEED_MPS = 1.2;
 const DISPLAY_DISTANCE_GAP_FOLLOW_FACTOR = 2.4;
-const DISPLAY_DISTANCE_MAX_FOLLOW_SPEED_MPS = 18;
+const DISPLAY_DISTANCE_MAX_FOLLOW_SPEED_MPS = 8;
 
 function blurInputOnEnter(event: KeyboardEvent<HTMLInputElement>) {
   if (event.key !== "Enter") {
@@ -2685,7 +2685,7 @@ function RunningView({
     const targetDistance = session.targetDistance ?? 0;
     const remainingDistance = Math.max(0, targetDistance - session.distance);
     const isWarning = Math.ceil(remainingDistance) <= 10;
-    const visibleDistance = Math.min(session.distance, displayDistance);
+    const visibleDistance = displayDistance;
 
     return (
       <RunningScoreboard
