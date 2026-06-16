@@ -21,6 +21,7 @@ export type RunnSensorSample = {
   inclineGrade: number | null;
   cadence: number | null;
   speedUpdated: boolean;
+  speedSequence: number;
   speedTimestamp: number | null;
   timestamp: number;
   deviceId: string | null;

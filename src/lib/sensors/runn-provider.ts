@@ -1,6 +1,6 @@
 import { Capacitor } from "@capacitor/core";
 import { createCapacitorRunnSensorProvider } from "./capacitor-runn-provider";
-import { createMockRunnSensorProvider } from "./mock-runn-provider";
+import { createWebBluetoothRunnSensorProvider } from "./web-bluetooth-runn-provider";
 import type { RunnSensorProvider } from "./types";
 
 export function createDefaultRunnSensorProvider(): RunnSensorProvider {
@@ -8,5 +8,5 @@ export function createDefaultRunnSensorProvider(): RunnSensorProvider {
     return createCapacitorRunnSensorProvider();
   }
 
-  return createMockRunnSensorProvider();
+  return createWebBluetoothRunnSensorProvider();
 }

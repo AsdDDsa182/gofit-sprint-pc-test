@@ -9,32 +9,24 @@ import type {
   RunnSensorSnapshot,
   RunnSensorStatus,
 } from "./types";
+import {
+  FTMS_SERVICE,
+  FTMS_TREADMILL_DATA,
+  RSC_MEASUREMENT,
+  RSC_SERVICE,
+  RUNN_SCAN_TIMEOUT_MS,
+  normalizeUuid,
+  parseFtmsTreadmillData,
+  parseRscMeasurement,
+} from "./runn-ble-measurements";
+import type { RunnPartialSample } from "./runn-ble-measurements";
 
-const FTMS_SERVICE = "00001826-0000-1000-8000-00805f9b34fb";
-const FTMS_TREADMILL_DATA = "00002acd-0000-1000-8000-00805f9b34fb";
-const RSC_SERVICE = "00001814-0000-1000-8000-00805f9b34fb";
-const RSC_MEASUREMENT = "00002a53-0000-1000-8000-00805f9b34fb";
-const RUNN_SCAN_TIMEOUT_MS = 10000;
-const STOP_SPEED_THRESHOLD_KPH = 0.2;
-
-type RunnPartialSample = {
-  speedKph?: number;
-  speedMps?: number;
-  rawSpeedKph?: number;
-  rawSpeedMps?: number;
-  inclineGrade?: number | null;
-  cadence?: number | null;
-  speedUpdated?: boolean;
-};
+const RSC_SPEED_PRIORITY_WINDOW_MS = 2500;
 
 type ScanResultSummary = {
   devices: RunnSensorDevice[];
   targetDevice: RunnSensorDevice | null;
 };
-
-function normalizeUuid(uuid: string) {
-  return uuid.toLowerCase();
-}
 
 function normalizeDeviceName(name: string | null | undefined) {
   return (name ?? "").trim();
@@ -81,123 +73,6 @@ function matchesTargetDevice(
   );
 }
 
-function applySpeedDeadband(speedKph: number) {
-  const rawSpeedKph = Math.max(0, speedKph);
-  const speedKphForDistance =
-    rawSpeedKph < STOP_SPEED_THRESHOLD_KPH ? 0 : rawSpeedKph;
-
-  return {
-    speedKph: speedKphForDistance,
-    speedMps: speedKphForDistance / 3.6,
-    rawSpeedKph,
-    rawSpeedMps: rawSpeedKph / 3.6,
-  };
-}
-
-function parseFtmsTreadmillData(value: DataView): RunnPartialSample | null {
-  if (value.byteLength < 2) {
-    return null;
-  }
-
-  const flags = value.getUint16(0, true);
-  let offset = 2;
-  const partial: RunnPartialSample = {};
-
-  if ((flags & 0x1) === 0) {
-    if (value.byteLength < offset + 2) {
-      return null;
-    }
-
-    Object.assign(
-      partial,
-      applySpeedDeadband(value.getUint16(offset, true) * 0.01),
-    );
-    partial.speedUpdated = true;
-    offset += 2;
-  }
-
-  if (flags & (1 << 1)) {
-    offset += 2;
-  }
-
-  if (flags & (1 << 2)) {
-    offset += 3;
-  }
-
-  if (flags & (1 << 3)) {
-    if (value.byteLength >= offset + 4) {
-      partial.inclineGrade = value.getInt16(offset, true) * 0.1;
-    }
-    offset += 4;
-  }
-
-  if (flags & (1 << 4)) {
-    offset += 4;
-  }
-
-  if (flags & (1 << 5)) {
-    offset += 1;
-  }
-
-  if (flags & (1 << 6)) {
-    offset += 1;
-  }
-
-  if (flags & (1 << 7)) {
-    offset += 5;
-  }
-
-  if (flags & (1 << 8)) {
-    offset += 1;
-  }
-
-  if (flags & (1 << 9)) {
-    offset += 1;
-  }
-
-  if (flags & (1 << 10)) {
-    offset += 2;
-  }
-
-  if (flags & (1 << 11)) {
-    offset += 2;
-  }
-
-  if (flags & (1 << 12)) {
-    offset += 4;
-  }
-
-  return partial;
-}
-
-function parseRscMeasurement(value: DataView): RunnPartialSample | null {
-  if (value.byteLength < 4) {
-    return null;
-  }
-
-  const flags = value.getUint8(0);
-  let offset = 1;
-  const speedMps = value.getUint16(offset, true) / 256;
-  offset += 2;
-  const cadence = value.getUint8(offset);
-  offset += 1;
-  const partial: RunnPartialSample = {
-    ...applySpeedDeadband(speedMps * 3.6),
-    cadence,
-    speedUpdated: true,
-  };
-
-  if (flags & 0x1) {
-    offset += 2;
-  }
-
-  if (flags & 0x2) {
-    offset += 4;
-  }
-
-  return partial;
-}
-
 export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
   let snapshot: RunnSensorSnapshot = {
     status: "idle",
@@ -210,6 +85,8 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
   let scanRequestId = 0;
   let hasFtmsNotifications = false;
   let hasRscNotifications = false;
+  let lastRscSpeedTimestamp: number | null = null;
+  let speedSequence = 0;
   const listeners = new Set<RunnSensorListener>();
 
   function emit(
@@ -269,7 +146,23 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
     }
 
     const previous = snapshot.sample;
-    const speedUpdated = partial.speedUpdated === true;
+    const timestamp = performance.now();
+    const isRscSpeed = partial.channel === "rsc" && partial.speedUpdated === true;
+    const isFtmsSpeed = partial.channel === "ftms" && partial.speedUpdated === true;
+    const speedUpdated =
+      isRscSpeed ||
+      (isFtmsSpeed &&
+        (lastRscSpeedTimestamp === null ||
+          timestamp - lastRscSpeedTimestamp > RSC_SPEED_PRIORITY_WINDOW_MS));
+
+    if (isRscSpeed) {
+      lastRscSpeedTimestamp = timestamp;
+    }
+
+    if (speedUpdated) {
+      speedSequence += 1;
+    }
+
     const speedKph = speedUpdated
       ? partial.speedKph
       : previous?.speedKph ?? 0;
@@ -286,7 +179,6 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
       return;
     }
 
-    const timestamp = performance.now();
     const sample: RunnSensorSample = {
       speedKph,
       speedMps,
@@ -303,6 +195,9 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
       cadence:
         partial.cadence !== undefined ? partial.cadence : previous?.cadence ?? null,
       speedUpdated,
+      speedSequence: speedUpdated
+        ? speedSequence
+        : previous?.speedSequence ?? speedSequence,
       speedTimestamp: speedUpdated
         ? timestamp
         : previous?.speedTimestamp ?? null,
@@ -395,10 +290,10 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
     }
 
     if (options?.deviceId || options?.deviceName) {
-      throw new Error("Selected RUNN sensor was not found.");
+      throw new Error("선택한 러닝 센서를 찾을 수 없습니다.");
     }
 
-    throw new Error("RUNN sensor was not found.");
+    throw new Error("러닝 센서를 찾을 수 없습니다.");
   }
 
   async function subscribeToMeasurements(device: RunnSensorDevice) {
@@ -431,7 +326,7 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
     }
 
     if (notificationCount === 0) {
-      throw new Error("RUNN measurement characteristics could not be subscribed.");
+      throw new Error("러닝 센서 측정값을 구독할 수 없습니다.");
     }
   }
 
@@ -482,7 +377,8 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
             activeDeviceId = null;
             hasFtmsNotifications = false;
             hasRscNotifications = false;
-            emit("idle", null, "RUNN sensor was disconnected.", null);
+            lastRscSpeedTimestamp = null;
+            emit("idle", null, "러닝 센서 연결이 해제되었습니다.", null);
           },
           { timeout: 12000 },
         );
@@ -493,6 +389,7 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
         activeDeviceId = null;
         hasFtmsNotifications = false;
         hasRscNotifications = false;
+        lastRscSpeedTimestamp = null;
         emitError(error);
       }
     },
@@ -508,6 +405,7 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
 
       const deviceId = activeDeviceId;
       activeDeviceId = null;
+      lastRscSpeedTimestamp = null;
 
       if (hasFtmsNotifications) {
         void BleClient.stopNotifications(

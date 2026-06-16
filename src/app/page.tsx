@@ -108,11 +108,11 @@ const COPY = {
   sensorDetected: "\uc13c\uc11c \uac10\uc9c0\uc644\ub8cc",
   returningHome: "\uba54\uc778 \ud654\uba74\uc73c\ub85c \ub3cc\uc544\uac00\ub294\uc911...",
   loading: "LOADING",
-  runnSensorConnecting: "RUNN \uc13c\uc11c \uc5f0\uacb0\uc911",
-  runnSensorScanning: "RUNN \uc13c\uc11c \uc2a4\uce94\uc911",
-  runnSensorConnected: "RUNN \uc13c\uc11c \uc2e0\ud638 \ub300\uae30\uc911",
-  runnSensorReceiving: "RUNN \uc13c\uc11c \uac10\uc9c0\uc644\ub8cc",
-  runnSensorError: "RUNN \uc13c\uc11c \uc5f0\uacb0 \uc624\ub958",
+  runnSensorConnecting: "\ub7ec\ub2dd \uc13c\uc11c \uc5f0\uacb0\uc911",
+  runnSensorScanning: "\ub7ec\ub2dd \uc13c\uc11c \uac80\uc0c9\uc911",
+  runnSensorConnected: "\ub7ec\ub2dd \uc13c\uc11c \uc2e0\ud638 \ub300\uae30\uc911",
+  runnSensorReceiving: "\ub7ec\ub2dd \uc13c\uc11c \uac10\uc9c0\uc644\ub8cc",
+  runnSensorError: "\ub7ec\ub2dd \uc13c\uc11c \uc5f0\uacb0 \uc624\ub958",
   sensorStatus: "\uc5f0\uacb0 \uc0c1\ud0dc",
   sensorDevice: "\uc5f0\uacb0 \uae30\uae30",
   sensorLastSignal: "\ub9c8\uc9c0\ub9c9 \uc218\uc2e0",
@@ -122,18 +122,18 @@ const COPY = {
   sensorDiscoveredDevices: "\ubc1c\uacac\ub41c \uae30\uae30",
   sensorNoDevice: "\uc5f0\uacb0\ub41c \uc13c\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4",
   sensorNoSignal: "\uc218\uc2e0\ub41c \uc2e0\ud638\uac00 \uc5c6\uc2b5\ub2c8\ub2e4",
-  sensorScan: "RUNN \uc13c\uc11c \uac80\uc0c9",
+  sensorScan: "\ub7ec\ub2dd \uc13c\uc11c \uac80\uc0c9",
   sensorConnect: "\uace0\uc815 \uc13c\uc11c \uc5f0\uacb0",
   sensorDisconnect: "\uc5f0\uacb0 \ud574\uc81c",
   sensorPreferred: "\uace0\uc815 \uc13c\uc11c",
-  sensorNoPreferred: "\uace0\uc815\ub41c RUNN \uc13c\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4",
+  sensorNoPreferred: "\uace0\uc815\ub41c \ub7ec\ub2dd \uc13c\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4",
   sensorSelect: "\uc774 \uc13c\uc11c\ub85c \uace0\uc815",
   sensorSelected: "\uace0\uc815\ub428",
   sensorClearPreferred: "\uace0\uc815 \ud574\uc81c",
   sensorRawSpeed: "\uc6d0\ubcf8 \uc18d\ub3c4",
   sensorPreferredRequired:
-    "\uc124\uc815\uc5d0\uc11c RUNN \uc13c\uc11c\ub97c \uba3c\uc800 \uac80\uc0c9\ud558\uace0 \uace0\uc815\ud574\uc8fc\uc138\uc694.",
-  sensorWaitingDevices: "\uc2a4\uce94\ud558\uba74 RUNN \uc13c\uc11c\uac00 \uc5ec\uae30\uc5d0 \ud45c\uc2dc\ub429\ub2c8\ub2e4",
+    "\uc124\uc815\uc5d0\uc11c \ub7ec\ub2dd \uc13c\uc11c\ub97c \uba3c\uc800 \uac80\uc0c9\ud558\uace0 \uace0\uc815\ud574\uc8fc\uc138\uc694.",
+  sensorWaitingDevices: "\uac80\uc0c9\ud558\uba74 \ub7ec\ub2dd \uc13c\uc11c\uac00 \uc5ec\uae30\uc5d0 \ud45c\uc2dc\ub429\ub2c8\ub2e4",
 } as const;
 
 const SECOND_SUFFIX = "\ucd08";
@@ -1263,7 +1263,7 @@ export default function Home() {
       const elapsedTime = Math.max(0, (now - startedAt) / 1000);
       const sensorSnapshot = sensorProvider.getSnapshot();
       const distance = hasValidRunnSample(sensorSnapshot)
-        ? distanceAccumulator.update(sensorSnapshot.sample, now)
+        ? distanceAccumulator.update(sensorSnapshot.sample)
         : distanceAccumulator.getDistance();
 
       if (
@@ -2195,11 +2195,10 @@ function SensorConnectionPanel({
     !!preferredSensor &&
     (sensorSnapshot.status === "idle" || sensorSnapshot.status === "error");
   const canDisconnect =
-    sensorSnapshot.status === "scanning" ||
-    sensorSnapshot.status === "connecting" ||
-    sensorSnapshot.status === "connected" ||
-    sensorSnapshot.status === "receiving" ||
-    sensorSnapshot.status === "ready";
+    sensorSnapshot.connectedDevice !== null &&
+    (sensorSnapshot.status === "connected" ||
+      sensorSnapshot.status === "receiving" ||
+      sensorSnapshot.status === "ready");
 
   return (
     <div className="sensor-panel min-h-0 flex-1 overflow-auto">

@@ -1,25 +1,35 @@
 import type { RunnSensorSample } from "./types";
 
-const STOP_SPEED_THRESHOLD_KPH = 0.2;
-const MAX_INTEGRATION_GAP_MS = 500;
-const SENSOR_STALE_TIMEOUT_MS = 1500;
+const START_MOVING_SPEED_KPH = 1.2;
+const STOP_MOVING_SPEED_KPH = 0.7;
+const MAX_SAMPLE_GAP_MS = 1200;
 const MAX_PLAUSIBLE_SPEED_MPS = 12;
 
-function readUsableSpeedMps(sample: RunnSensorSample, now: number) {
-  if (
-    sample.speedTimestamp === null ||
-    now - sample.speedTimestamp > SENSOR_STALE_TIMEOUT_MS
-  ) {
-    return 0;
+function clampSpeedMps(speedMps: number) {
+  return Math.min(Math.max(0, speedMps), MAX_PLAUSIBLE_SPEED_MPS);
+}
+
+function getEffectiveSpeedMps(sample: RunnSensorSample, wasMoving: boolean) {
+  const speedKph = Math.max(0, sample.rawSpeedKph ?? sample.speedKph);
+
+  if (speedKph >= START_MOVING_SPEED_KPH) {
+    return {
+      isMoving: true,
+      speedMps: clampSpeedMps(sample.rawSpeedMps ?? sample.speedMps),
+    };
   }
 
-  const speedKph = Math.max(0, sample.speedKph);
-
-  if (speedKph < STOP_SPEED_THRESHOLD_KPH) {
-    return 0;
+  if (speedKph <= STOP_MOVING_SPEED_KPH) {
+    return {
+      isMoving: false,
+      speedMps: 0,
+    };
   }
 
-  return Math.min(Math.max(0, sample.speedMps), MAX_PLAUSIBLE_SPEED_MPS);
+  return {
+    isMoving: wasMoving,
+    speedMps: wasMoving ? clampSpeedMps(sample.rawSpeedMps ?? sample.speedMps) : 0,
+  };
 }
 
 export function createDistanceAccumulator(
@@ -27,7 +37,10 @@ export function createDistanceAccumulator(
   initialTimestamp: number | null = null,
 ) {
   let distance = Math.max(0, initialDistance);
-  let lastIntegratedTimestamp = initialTimestamp;
+  let lastSpeedSequence: number | null = null;
+  let lastSpeedTimestamp = initialTimestamp;
+  let lastSpeedMps = 0;
+  let isMoving = false;
 
   return {
     getDistance() {
@@ -36,26 +49,44 @@ export function createDistanceAccumulator(
 
     reset(nextDistance = 0, nextTimestamp: number | null = null) {
       distance = Math.max(0, nextDistance);
-      lastIntegratedTimestamp = nextTimestamp;
+      lastSpeedSequence = null;
+      lastSpeedTimestamp = nextTimestamp;
+      lastSpeedMps = 0;
+      isMoving = false;
     },
 
-    update(sample: RunnSensorSample, now = performance.now()) {
-      if (lastIntegratedTimestamp === null) {
-        lastIntegratedTimestamp = now;
+    update(sample: RunnSensorSample) {
+      if (
+        sample.speedTimestamp === null ||
+        lastSpeedSequence === sample.speedSequence
+      ) {
         return distance;
       }
 
-      const deltaMs = now - lastIntegratedTimestamp;
-      lastIntegratedTimestamp = now;
+      const currentSpeed = getEffectiveSpeedMps(sample, isMoving);
+      const currentTimestamp = sample.speedTimestamp;
 
-      if (deltaMs <= 0) {
+      if (lastSpeedSequence === null || lastSpeedTimestamp === null) {
+        lastSpeedSequence = sample.speedSequence;
+        lastSpeedTimestamp = currentTimestamp;
+        lastSpeedMps = currentSpeed.speedMps;
+        isMoving = currentSpeed.isMoving;
         return distance;
       }
 
-      const speedMps = readUsableSpeedMps(sample, now);
-      const integrationMs = Math.min(deltaMs, MAX_INTEGRATION_GAP_MS);
+      const deltaMs = currentTimestamp - lastSpeedTimestamp;
 
-      distance += speedMps * (integrationMs / 1000);
+      lastSpeedSequence = sample.speedSequence;
+      lastSpeedTimestamp = currentTimestamp;
+      isMoving = currentSpeed.isMoving;
+
+      if (deltaMs <= 0 || deltaMs > MAX_SAMPLE_GAP_MS) {
+        lastSpeedMps = currentSpeed.speedMps;
+        return distance;
+      }
+
+      distance += ((lastSpeedMps + currentSpeed.speedMps) / 2) * (deltaMs / 1000);
+      lastSpeedMps = currentSpeed.speedMps;
 
       return distance;
     },
