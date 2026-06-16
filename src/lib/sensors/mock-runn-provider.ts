@@ -14,6 +14,7 @@ const MOCK_RUNN_DEVICE: RunnSensorDevice = {
   rssi: -57,
 };
 const MOCK_CONNECT_DELAY_MS = 450;
+const MOCK_SCAN_DELAY_MS = 500;
 const MOCK_FIRST_SAMPLE_DELAY_MS = 650;
 const MOCK_SAMPLE_INTERVAL_MS = 100;
 
@@ -21,19 +22,28 @@ function toMetersPerSecond(speedKph: number) {
   return speedKph / 3.6;
 }
 
-function createMockSample(startedAt: number, machineId: number): RunnSensorSample {
+function createMockSample(
+  startedAt: number,
+  machineId: number,
+): RunnSensorSample {
   const timestamp = performance.now();
   const elapsedSeconds = Math.max(0, (timestamp - startedAt) / 1000);
   const baseSpeedKph = 26 + machineId * 0.8;
   const wave = Math.sin(elapsedSeconds * 1.8 + machineId) * 2.1;
   const surge = Math.cos(elapsedSeconds * 0.7) * 1.2;
   const speedKph = Math.max(5, baseSpeedKph + wave + surge);
+  const speedMps = toMetersPerSecond(speedKph);
 
   return {
     speedKph,
-    speedMps: toMetersPerSecond(speedKph),
+    speedMps,
+    rawSpeedKph: speedKph,
+    rawSpeedMps: speedMps,
     inclineGrade: -0.7,
     cadence: Math.round(158 + Math.sin(elapsedSeconds * 1.15) * 8),
+    totalDistanceMeters: speedMps * elapsedSeconds,
+    speedUpdated: true,
+    totalDistanceUpdated: true,
     timestamp,
     deviceId: MOCK_RUNN_DEVICE_ID,
   };
@@ -49,6 +59,7 @@ export function createMockRunnSensorProvider(
     connectedDevice: null,
     errorMessage: null,
   };
+  let scanTimer: number | null = null;
   let connectTimer: number | null = null;
   let sampleTimer: number | null = null;
   let sampleInterval: number | null = null;
@@ -58,6 +69,7 @@ export function createMockRunnSensorProvider(
     status: RunnSensorStatus,
     sample = snapshot.sample,
     errorMessage: string | null = null,
+    discoveredDevices = snapshot.discoveredDevices,
   ) {
     const isConnected =
       status === "connected" || status === "receiving" || status === "ready";
@@ -65,8 +77,7 @@ export function createMockRunnSensorProvider(
     snapshot = {
       status,
       sample,
-      discoveredDevices:
-        status === "idle" ? [] : [MOCK_RUNN_DEVICE],
+      discoveredDevices,
       connectedDevice: isConnected ? MOCK_RUNN_DEVICE : null,
       errorMessage,
     };
@@ -75,6 +86,11 @@ export function createMockRunnSensorProvider(
   }
 
   function clearTimers() {
+    if (scanTimer !== null) {
+      window.clearTimeout(scanTimer);
+      scanTimer = null;
+    }
+
     if (connectTimer !== null) {
       window.clearTimeout(connectTimer);
       connectTimer = null;
@@ -92,8 +108,25 @@ export function createMockRunnSensorProvider(
   }
 
   return {
-    async connect() {
+    async scan() {
+      if (snapshot.status === "scanning") {
+        return;
+      }
+
+      clearTimers();
+      emit("scanning", null, null, []);
+
+      await new Promise<void>((resolve) => {
+        scanTimer = window.setTimeout(() => {
+          emit("idle", null, null, [MOCK_RUNN_DEVICE]);
+          resolve();
+        }, MOCK_SCAN_DELAY_MS);
+      });
+    },
+
+    async connect(options) {
       if (
+        snapshot.status === "scanning" ||
         snapshot.status === "connecting" ||
         snapshot.status === "connected" ||
         snapshot.status === "receiving" ||
@@ -102,20 +135,33 @@ export function createMockRunnSensorProvider(
         return;
       }
 
+      if (
+        options?.deviceId &&
+        options.deviceId !== MOCK_RUNN_DEVICE_ID &&
+        options.deviceName !== MOCK_RUNN_DEVICE.name
+      ) {
+        emit("error", null, "Selected RUNN sensor was not found.", [
+          MOCK_RUNN_DEVICE,
+        ]);
+        return;
+      }
+
       clearTimers();
-      emit("scanning", null);
+      emit("scanning", null, null, [MOCK_RUNN_DEVICE]);
 
       connectTimer = window.setTimeout(() => {
         const startedAt = performance.now();
 
-        emit("connected", null);
+        emit("connected", null, null, [MOCK_RUNN_DEVICE]);
 
         sampleTimer = window.setTimeout(() => {
           const sample = createMockSample(startedAt, machineId);
-          emit("receiving", sample);
+          emit("receiving", sample, null, [MOCK_RUNN_DEVICE]);
 
           sampleInterval = window.setInterval(() => {
-            emit("receiving", createMockSample(startedAt, machineId));
+            emit("receiving", createMockSample(startedAt, machineId), null, [
+              MOCK_RUNN_DEVICE,
+            ]);
           }, MOCK_SAMPLE_INTERVAL_MS);
         }, MOCK_FIRST_SAMPLE_DELAY_MS);
       }, MOCK_CONNECT_DELAY_MS);
@@ -123,7 +169,7 @@ export function createMockRunnSensorProvider(
 
     disconnect() {
       clearTimers();
-      emit("idle", null);
+      emit("idle", null, null, snapshot.discoveredDevices);
     },
 
     getSnapshot() {

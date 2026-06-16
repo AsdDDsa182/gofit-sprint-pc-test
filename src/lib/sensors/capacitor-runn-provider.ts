@@ -1,6 +1,7 @@
 import { BleClient, ScanMode } from "@capacitor-community/bluetooth-le";
 import type { BleDevice, ScanResult } from "@capacitor-community/bluetooth-le";
 import type {
+  RunnSensorConnectOptions,
   RunnSensorDevice,
   RunnSensorListener,
   RunnSensorProvider,
@@ -14,31 +15,71 @@ const FTMS_TREADMILL_DATA = "00002acd-0000-1000-8000-00805f9b34fb";
 const RSC_SERVICE = "00001814-0000-1000-8000-00805f9b34fb";
 const RSC_MEASUREMENT = "00002a53-0000-1000-8000-00805f9b34fb";
 const RUNN_SCAN_TIMEOUT_MS = 10000;
+const STOP_SPEED_THRESHOLD_KPH = 0.2;
 
 type RunnPartialSample = {
   speedKph?: number;
   speedMps?: number;
+  rawSpeedKph?: number;
+  rawSpeedMps?: number;
   inclineGrade?: number | null;
   cadence?: number | null;
+  totalDistanceMeters?: number | null;
+  speedUpdated?: boolean;
+  totalDistanceUpdated?: boolean;
 };
 
-function toRunnDevice(device: BleDevice, rssi: number | null = null): RunnSensorDevice {
+type ScanResultSummary = {
+  devices: RunnSensorDevice[];
+  targetDevice: RunnSensorDevice | null;
+};
+
+function normalizeUuid(uuid: string) {
+  return uuid.toLowerCase();
+}
+
+function normalizeDeviceName(name: string | null | undefined) {
+  return (name ?? "").trim();
+}
+
+function toRunnDevice(
+  device: BleDevice,
+  rssi: number | null = null,
+  fallbackName: string | null = null,
+): RunnSensorDevice {
   return {
     deviceId: device.deviceId,
-    name: device.name ?? null,
+    name: normalizeDeviceName(device.name) || fallbackName,
     rssi,
   };
 }
 
 function isLikelyRunnDevice(result: ScanResult) {
-  const name = result.device.name ?? result.localName ?? "";
+  const name = normalizeDeviceName(result.device.name || result.localName);
   const advertisedServices = result.uuids ?? result.device.uuids ?? [];
 
   return (
     name.toLowerCase().includes("runn") ||
     advertisedServices.some((uuid) =>
-      [FTMS_SERVICE, RSC_SERVICE].includes(uuid.toLowerCase()),
+      [FTMS_SERVICE, RSC_SERVICE].includes(normalizeUuid(uuid)),
     )
+  );
+}
+
+function matchesTargetDevice(
+  device: RunnSensorDevice,
+  target: RunnSensorConnectOptions | undefined,
+) {
+  if (!target?.deviceId && !target?.deviceName) {
+    return true;
+  }
+
+  const targetName = normalizeDeviceName(target.deviceName);
+  const deviceName = normalizeDeviceName(device.name);
+
+  return (
+    (!!target.deviceId && device.deviceId === target.deviceId) ||
+    (!!targetName && deviceName === targetName)
   );
 }
 
@@ -48,6 +89,19 @@ function readUint24(view: DataView, offset: number) {
     (view.getUint8(offset + 1) << 8) |
     (view.getUint8(offset + 2) << 16)
   );
+}
+
+function applySpeedDeadband(speedKph: number) {
+  const rawSpeedKph = Math.max(0, speedKph);
+  const speedKphForDistance =
+    rawSpeedKph < STOP_SPEED_THRESHOLD_KPH ? 0 : rawSpeedKph;
+
+  return {
+    speedKph: speedKphForDistance,
+    speedMps: speedKphForDistance / 3.6,
+    rawSpeedKph,
+    rawSpeedMps: rawSpeedKph / 3.6,
+  };
 }
 
 function parseFtmsTreadmillData(value: DataView): RunnPartialSample | null {
@@ -64,9 +118,11 @@ function parseFtmsTreadmillData(value: DataView): RunnPartialSample | null {
       return null;
     }
 
-    const speedKph = value.getUint16(offset, true) * 0.01;
-    partial.speedKph = speedKph;
-    partial.speedMps = speedKph / 3.6;
+    Object.assign(
+      partial,
+      applySpeedDeadband(value.getUint16(offset, true) * 0.01),
+    );
+    partial.speedUpdated = true;
     offset += 2;
   }
 
@@ -75,15 +131,17 @@ function parseFtmsTreadmillData(value: DataView): RunnPartialSample | null {
   }
 
   if (flags & (1 << 2)) {
+    if (value.byteLength >= offset + 3) {
+      partial.totalDistanceMeters = readUint24(value, offset);
+      partial.totalDistanceUpdated = true;
+    }
     offset += 3;
   }
 
   if (flags & (1 << 3)) {
-    if (value.byteLength < offset + 4) {
-      return partial;
+    if (value.byteLength >= offset + 4) {
+      partial.inclineGrade = value.getInt16(offset, true) * 0.1;
     }
-
-    partial.inclineGrade = value.getInt16(offset, true) * 0.1;
     offset += 4;
   }
 
@@ -137,20 +195,24 @@ function parseRscMeasurement(value: DataView): RunnPartialSample | null {
   offset += 2;
   const cadence = value.getUint8(offset);
   offset += 1;
+  const partial: RunnPartialSample = {
+    ...applySpeedDeadband(speedMps * 3.6),
+    cadence,
+    speedUpdated: true,
+  };
 
   if (flags & 0x1) {
     offset += 2;
   }
 
-  if (flags & 0x2 && value.byteLength >= offset + 4) {
-    readUint24(value, offset);
+  if (flags & 0x2) {
+    if (value.byteLength >= offset + 4) {
+      partial.totalDistanceMeters = value.getUint32(offset, true) * 0.1;
+      partial.totalDistanceUpdated = true;
+    }
   }
 
-  return {
-    speedMps,
-    speedKph: speedMps * 3.6,
-    cadence,
-  };
+  return partial;
 }
 
 export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
@@ -190,16 +252,29 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
     emit("error", snapshot.sample, message);
   }
 
+  async function prepareBluetooth() {
+    await BleClient.initialize({ androidNeverForLocation: true });
+
+    if (!(await BleClient.isEnabled())) {
+      await BleClient.requestEnable();
+    }
+  }
+
   function rememberDevice(result: ScanResult) {
-    const nextDevice = toRunnDevice(result.device, result.rssi ?? null);
+    const nextDevice = toRunnDevice(
+      result.device,
+      result.rssi ?? null,
+      result.localName ?? null,
+    );
     const devices = [
       nextDevice,
       ...snapshot.discoveredDevices.filter(
         (device) => device.deviceId !== nextDevice.deviceId,
       ),
-    ].slice(0, 8);
+    ].slice(0, 12);
 
     emit(snapshot.status, snapshot.sample, null, snapshot.connectedDevice, devices);
+    return nextDevice;
   }
 
   function emitSample(
@@ -211,8 +286,14 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
     }
 
     const previous = snapshot.sample;
-    const speedMps = partial.speedMps ?? previous?.speedMps;
-    const speedKph = partial.speedKph ?? previous?.speedKph;
+    const speedUpdated = partial.speedUpdated === true;
+    const totalDistanceUpdated = partial.totalDistanceUpdated === true;
+    const speedKph = speedUpdated
+      ? partial.speedKph
+      : previous?.speedKph ?? 0;
+    const speedMps = speedUpdated
+      ? partial.speedMps
+      : previous?.speedMps ?? 0;
 
     if (
       typeof speedMps !== "number" ||
@@ -226,12 +307,23 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
     const sample: RunnSensorSample = {
       speedKph,
       speedMps,
+      rawSpeedKph: speedUpdated
+        ? partial.rawSpeedKph ?? speedKph
+        : previous?.rawSpeedKph ?? null,
+      rawSpeedMps: speedUpdated
+        ? partial.rawSpeedMps ?? speedMps
+        : previous?.rawSpeedMps ?? null,
       inclineGrade:
         partial.inclineGrade !== undefined
           ? partial.inclineGrade
           : previous?.inclineGrade ?? null,
       cadence:
         partial.cadence !== undefined ? partial.cadence : previous?.cadence ?? null,
+      totalDistanceMeters: totalDistanceUpdated
+        ? partial.totalDistanceMeters ?? null
+        : previous?.totalDistanceMeters ?? null,
+      speedUpdated,
+      totalDistanceUpdated,
       timestamp: performance.now(),
       deviceId: connectedDevice.deviceId,
     };
@@ -239,14 +331,18 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
     emit("receiving", sample, null, connectedDevice);
   }
 
-  async function findRunnDevice() {
+  async function scanForRunnDevices(
+    target: RunnSensorConnectOptions | undefined,
+    stopOnTarget: boolean,
+  ): Promise<ScanResultSummary> {
     const requestId = ++scanRequestId;
 
-    return new Promise<RunnSensorDevice>((resolve, reject) => {
+    return new Promise<ScanResultSummary>((resolve, reject) => {
       let timeoutId: number | null = null;
       let isSettled = false;
+      let targetDevice: RunnSensorDevice | null = null;
 
-      const finish = (device: RunnSensorDevice | null, error: Error | null) => {
+      const finish = (error: Error | null = null) => {
         if (isSettled || requestId !== scanRequestId) {
           return;
         }
@@ -259,16 +355,19 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
 
         void BleClient.stopLEScan().catch(() => undefined);
 
-        if (device) {
-          resolve(device);
+        if (error) {
+          reject(error);
           return;
         }
 
-        reject(error ?? new Error("RUNN 센서를 찾지 못했습니다."));
+        resolve({
+          devices: snapshot.discoveredDevices,
+          targetDevice,
+        });
       };
 
       timeoutId = window.setTimeout(() => {
-        finish(null, new Error("RUNN 센서 스캔 시간이 초과되었습니다."));
+        finish();
       }, RUNN_SCAN_TIMEOUT_MS);
 
       void BleClient.requestLEScan(
@@ -278,16 +377,46 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
           scanMode: ScanMode.SCAN_MODE_LOW_LATENCY,
         },
         (result) => {
-          rememberDevice(result);
+          if (!isLikelyRunnDevice(result)) {
+            return;
+          }
 
-          if (isLikelyRunnDevice(result)) {
-            finish(toRunnDevice(result.device, result.rssi ?? null), null);
+          const device = rememberDevice(result);
+
+          if (matchesTargetDevice(device, target)) {
+            targetDevice = device;
+
+            if (stopOnTarget) {
+              finish();
+            }
           }
         },
       ).catch((error) => {
-        finish(null, error instanceof Error ? error : new Error(String(error)));
+        finish(error instanceof Error ? error : new Error(String(error)));
       });
     });
+  }
+
+  async function findRunnDevice(options?: RunnSensorConnectOptions) {
+    const existingDevice = snapshot.discoveredDevices.find((device) =>
+      matchesTargetDevice(device, options),
+    );
+
+    if (existingDevice && (options?.deviceId || options?.deviceName)) {
+      return existingDevice;
+    }
+
+    const { targetDevice } = await scanForRunnDevices(options, true);
+
+    if (targetDevice) {
+      return targetDevice;
+    }
+
+    if (options?.deviceId || options?.deviceName) {
+      throw new Error("Selected RUNN sensor was not found.");
+    }
+
+    throw new Error("RUNN sensor was not found.");
   }
 
   async function subscribeToMeasurements(device: RunnSensorDevice) {
@@ -320,12 +449,12 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
     }
 
     if (notificationCount === 0) {
-      throw new Error("RUNN 측정 특성을 구독하지 못했습니다.");
+      throw new Error("RUNN measurement characteristics could not be subscribed.");
     }
   }
 
   return {
-    async connect() {
+    async scan() {
       if (
         snapshot.status === "scanning" ||
         snapshot.status === "connecting" ||
@@ -337,14 +466,31 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
       }
 
       try {
-        emit("scanning", null);
-        await BleClient.initialize({ androidNeverForLocation: true });
+        emit("scanning", snapshot.sample, null, null, []);
+        await prepareBluetooth();
+        await scanForRunnDevices(undefined, false);
+        emit("idle", snapshot.sample, null, null, snapshot.discoveredDevices);
+      } catch (error) {
+        emitError(error);
+      }
+    },
 
-        if (!(await BleClient.isEnabled())) {
-          await BleClient.requestEnable();
-        }
+    async connect(options) {
+      if (
+        snapshot.status === "scanning" ||
+        snapshot.status === "connecting" ||
+        snapshot.status === "connected" ||
+        snapshot.status === "receiving" ||
+        snapshot.status === "ready"
+      ) {
+        return;
+      }
 
-        const device = await findRunnDevice();
+      try {
+        emit("scanning", snapshot.sample, null, null, []);
+        await prepareBluetooth();
+
+        const device = await findRunnDevice(options);
         activeDeviceId = device.deviceId;
         emit("connecting", null, null, device);
 
@@ -354,7 +500,7 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
             activeDeviceId = null;
             hasFtmsNotifications = false;
             hasRscNotifications = false;
-            emit("idle", null, "RUNN 센서 연결이 해제되었습니다.", null);
+            emit("idle", null, "RUNN sensor was disconnected.", null);
           },
           { timeout: 12000 },
         );
@@ -374,7 +520,7 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
       void BleClient.stopLEScan().catch(() => undefined);
 
       if (!activeDeviceId) {
-        emit("idle", null);
+        emit("idle", null, null, null, snapshot.discoveredDevices);
         return;
       }
 
@@ -400,7 +546,7 @@ export function createCapacitorRunnSensorProvider(): RunnSensorProvider {
       hasFtmsNotifications = false;
       hasRscNotifications = false;
       void BleClient.disconnect(deviceId).catch(() => undefined);
-      emit("idle", null);
+      emit("idle", null, null, null, snapshot.discoveredDevices);
     },
 
     getSnapshot() {

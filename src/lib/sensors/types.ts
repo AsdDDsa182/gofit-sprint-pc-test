@@ -16,8 +16,13 @@ export type RunnSensorDevice = {
 export type RunnSensorSample = {
   speedKph: number;
   speedMps: number;
+  rawSpeedKph: number | null;
+  rawSpeedMps: number | null;
   inclineGrade: number | null;
   cadence: number | null;
+  totalDistanceMeters: number | null;
+  speedUpdated: boolean;
+  totalDistanceUpdated: boolean;
   timestamp: number;
   deviceId: string | null;
 };
@@ -32,8 +37,14 @@ export type RunnSensorSnapshot = {
 
 export type RunnSensorListener = (snapshot: RunnSensorSnapshot) => void;
 
+export type RunnSensorConnectOptions = {
+  deviceId?: string | null;
+  deviceName?: string | null;
+};
+
 export type RunnSensorProvider = {
-  connect: () => Promise<void>;
+  scan: () => Promise<void>;
+  connect: (options?: RunnSensorConnectOptions) => Promise<void>;
   disconnect: () => void;
   getSnapshot: () => RunnSensorSnapshot;
   subscribe: (listener: RunnSensorListener) => () => void;

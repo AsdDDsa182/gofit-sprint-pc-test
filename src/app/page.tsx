@@ -30,6 +30,7 @@ import {
 import { createDistanceAccumulator } from "@/lib/sensors/distance-accumulator";
 import { createDefaultRunnSensorProvider } from "@/lib/sensors/runn-provider";
 import type {
+  RunnSensorDevice,
   RunnSensorProvider,
   RunnSensorSample,
   RunnSensorSnapshot,
@@ -121,8 +122,18 @@ const COPY = {
   sensorDiscoveredDevices: "\ubc1c\uacac\ub41c \uae30\uae30",
   sensorNoDevice: "\uc5f0\uacb0\ub41c \uc13c\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4",
   sensorNoSignal: "\uc218\uc2e0\ub41c \uc2e0\ud638\uac00 \uc5c6\uc2b5\ub2c8\ub2e4",
-  sensorConnect: "RUNN \uc13c\uc11c \uc5f0\uacb0",
+  sensorScan: "RUNN \uc13c\uc11c \uac80\uc0c9",
+  sensorConnect: "\uace0\uc815 \uc13c\uc11c \uc5f0\uacb0",
   sensorDisconnect: "\uc5f0\uacb0 \ud574\uc81c",
+  sensorPreferred: "\uace0\uc815 \uc13c\uc11c",
+  sensorNoPreferred: "\uace0\uc815\ub41c RUNN \uc13c\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4",
+  sensorSelect: "\uc774 \uc13c\uc11c\ub85c \uace0\uc815",
+  sensorSelected: "\uace0\uc815\ub428",
+  sensorClearPreferred: "\uace0\uc815 \ud574\uc81c",
+  sensorRawSpeed: "\uc6d0\ubcf8 \uc18d\ub3c4",
+  sensorTotalDistance: "\uc13c\uc11c \ub204\uc801\uac70\ub9ac",
+  sensorPreferredRequired:
+    "\uc124\uc815\uc5d0\uc11c RUNN \uc13c\uc11c\ub97c \uba3c\uc800 \uac80\uc0c9\ud558\uace0 \uace0\uc815\ud574\uc8fc\uc138\uc694.",
   sensorWaitingDevices: "\uc2a4\uce94\ud558\uba74 RUNN \uc13c\uc11c\uac00 \uc5ec\uae30\uc5d0 \ud45c\uc2dc\ub429\ub2c8\ub2e4",
 } as const;
 
@@ -131,6 +142,7 @@ const DEFAULT_TARGET_TIME = 30;
 const DEFAULT_TARGET_DISTANCE = 100;
 const RESULT_AUTO_RETURN_SECONDS = 20;
 const RANKING_STORAGE_KEY = "gofit-sprint.records.v1";
+const SENSOR_SETTINGS_STORAGE_KEY = "gofit-sprint.sensor.v1";
 const RANKING_STORAGE_LIMIT = 200;
 const VISIBLE_RANKING_LIMIT = 20;
 const CURRENT_RANKING_LIMIT = 200;
@@ -303,6 +315,12 @@ type LocalMediaState = {
   url: string;
 };
 
+type PreferredRunnSensor = {
+  deviceId: string;
+  name: string | null;
+  selectedAt: string;
+};
+
 const INITIAL_SENSOR_SNAPSHOT: RunnSensorSnapshot = {
   status: "idle",
   sample: null,
@@ -375,6 +393,10 @@ function formatSensorDeviceName(snapshot: RunnSensorSnapshot) {
   return device.name ? `${device.name} (${device.deviceId})` : device.deviceId;
 }
 
+function formatSensorDevice(device: RunnSensorDevice | PreferredRunnSensor) {
+  return device.name ? `${device.name} (${device.deviceId})` : device.deviceId;
+}
+
 function formatSensorSignalAge(sample: RunnSensorSample | null) {
   if (!sample) {
     return COPY.sensorNoSignal;
@@ -393,10 +415,32 @@ function formatSensorSpeed(sample: RunnSensorSample | null) {
   return sample ? `${sample.speedKph.toFixed(1)} kph` : "-";
 }
 
+function formatSensorRawSpeed(sample: RunnSensorSample | null) {
+  return typeof sample?.rawSpeedKph === "number" &&
+    Number.isFinite(sample.rawSpeedKph)
+    ? `${sample.rawSpeedKph.toFixed(2)} kph`
+    : "-";
+}
+
+function formatSensorTotalDistance(sample: RunnSensorSample | null) {
+  return typeof sample?.totalDistanceMeters === "number" &&
+    Number.isFinite(sample.totalDistanceMeters)
+    ? `${sample.totalDistanceMeters.toFixed(1)}m`
+    : "-";
+}
+
 function formatNullableSensorValue(value: number | null | undefined, suffix: string) {
   return typeof value === "number" && Number.isFinite(value)
     ? `${value.toFixed(1)}${suffix}`
     : "-";
+}
+
+function toPreferredRunnSensor(device: RunnSensorDevice): PreferredRunnSensor {
+  return {
+    deviceId: device.deviceId,
+    name: device.name,
+    selectedAt: new Date().toISOString(),
+  };
 }
 
 function toPositiveNumber(value: string, fallback: number) {
@@ -496,6 +540,50 @@ function writeRankingRecords(records: ChallengeRecord[]) {
   window.localStorage.setItem(RANKING_STORAGE_KEY, JSON.stringify(records));
 }
 
+function readPreferredRunnSensor(): PreferredRunnSensor | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+
+  try {
+    const rawValue = window.localStorage.getItem(SENSOR_SETTINGS_STORAGE_KEY);
+
+    if (!rawValue) {
+      return null;
+    }
+
+    const parsed = JSON.parse(rawValue) as Partial<PreferredRunnSensor>;
+
+    if (typeof parsed.deviceId !== "string") {
+      return null;
+    }
+
+    return {
+      deviceId: parsed.deviceId,
+      name: typeof parsed.name === "string" ? parsed.name : null,
+      selectedAt:
+        typeof parsed.selectedAt === "string"
+          ? parsed.selectedAt
+          : new Date().toISOString(),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writePreferredRunnSensor(sensor: PreferredRunnSensor | null) {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  if (!sensor) {
+    window.localStorage.removeItem(SENSOR_SETTINGS_STORAGE_KEY);
+    return;
+  }
+
+  window.localStorage.setItem(SENSOR_SETTINGS_STORAGE_KEY, JSON.stringify(sensor));
+}
+
 function toStoredRecord(record: ChallengeRecord): ChallengeRecord {
   return {
     machineId: record.machineId,
@@ -581,6 +669,8 @@ export default function Home() {
   const [sensorSnapshot, setSensorSnapshot] = useState<RunnSensorSnapshot>(
     INITIAL_SENSOR_SNAPSHOT,
   );
+  const [preferredSensor, setPreferredSensor] =
+    useState<PreferredRunnSensor | null>(null);
   const [isReturningHome, setIsReturningHome] = useState(false);
   const sessionRef = useRef<MachineSession | null>(null);
   const sensorProviderRef = useRef<RunnSensorProvider | null>(null);
@@ -650,12 +740,34 @@ export default function Home() {
     setStage("ready");
   }
 
+  function scanSensors() {
+    void getSensorProvider().scan();
+  }
+
   function connectSensor() {
-    void getSensorProvider().connect();
+    if (!preferredSensor) {
+      return;
+    }
+
+    void getSensorProvider().connect({
+      deviceId: preferredSensor.deviceId,
+      deviceName: preferredSensor.name,
+    });
   }
 
   function disconnectSensor() {
     getSensorProvider().disconnect();
+  }
+
+  function selectSensor(device: RunnSensorDevice) {
+    const nextSensor = toPreferredRunnSensor(device);
+    setPreferredSensor(nextSensor);
+    writePreferredRunnSensor(nextSensor);
+  }
+
+  function clearPreferredSensor() {
+    setPreferredSensor(null);
+    writePreferredRunnSensor(null);
   }
 
   function syncDraftFromConfig(nextConfig = config) {
@@ -958,6 +1070,10 @@ export default function Home() {
   }, [getSensorProvider]);
 
   useEffect(() => {
+    setPreferredSensor(readPreferredRunnSensor());
+  }, []);
+
+  useEffect(() => {
     return () => {
       if (idleScreenMediaUrlRef.current) {
         window.URL.revokeObjectURL(idleScreenMediaUrlRef.current);
@@ -1012,6 +1128,11 @@ export default function Home() {
       return;
     }
 
+    if (!preferredSensor) {
+      setReadySensorState("error");
+      return;
+    }
+
     const sensorProvider = getSensorProvider();
     let readyTimer: number | null = null;
     let countdownTimer: number | null = null;
@@ -1054,7 +1175,10 @@ export default function Home() {
     };
     const unsubscribe = sensorProvider.subscribe(handleSensorSnapshot);
 
-    void sensorProvider.connect().catch(() => {
+    void sensorProvider.connect({
+      deviceId: preferredSensor.deviceId,
+      deviceName: preferredSensor.name,
+    }).catch(() => {
       setReadySensorState("error");
     });
 
@@ -1062,7 +1186,7 @@ export default function Home() {
       unsubscribe();
       clearReadyTimers();
     };
-  }, [stage, getSensorProvider]);
+  }, [stage, getSensorProvider, preferredSensor]);
 
   useEffect(() => {
     if (stage !== "countdown") {
@@ -1118,10 +1242,16 @@ export default function Home() {
     const distanceAccumulator = createDistanceAccumulator(
       baseSession.distance,
       startedAt,
+      sensorProvider.getSnapshot().sample,
     );
     const animationFrame: { current: number | null } = { current: null };
 
-    void sensorProvider.connect();
+    if (preferredSensor) {
+      void sensorProvider.connect({
+        deviceId: preferredSensor.deviceId,
+        deviceName: preferredSensor.name,
+      });
+    }
 
     const finish = (finalDistance: number, finalElapsedTime: number) => {
       setSession((current) =>
@@ -1183,7 +1313,7 @@ export default function Home() {
         window.cancelAnimationFrame(animationFrame.current);
       }
     };
-  }, [stage, getSensorProvider]);
+  }, [stage, getSensorProvider, preferredSensor]);
 
   useEffect(() => {
     if (stage !== "finish") {
@@ -1285,9 +1415,13 @@ export default function Home() {
           onSave={saveSettings}
           activeCategory={settingsCategory}
           pendingSettingsChange={pendingSettingsChange}
+          preferredSensor={preferredSensor}
           sensorSnapshot={sensorSnapshot}
+          onPreferredSensorClear={clearPreferredSensor}
           onSensorConnect={connectSensor}
           onSensorDisconnect={disconnectSensor}
+          onSensorScan={scanSensors}
+          onSensorSelect={selectSensor}
         />
       ) : null}
 
@@ -1736,9 +1870,13 @@ function SettingsView({
   onIdleScreenToggle,
   onRequestReset,
   onSave,
+  onPreferredSensorClear,
   onSensorConnect,
   onSensorDisconnect,
+  onSensorScan,
+  onSensorSelect,
   pendingSettingsChange,
+  preferredSensor,
   sensorSnapshot,
 }: {
   activeCategory: SettingsCategory;
@@ -1770,9 +1908,13 @@ function SettingsView({
   onIdleScreenToggle: (value: boolean) => void;
   onRequestReset: () => void;
   onSave: () => void;
+  onPreferredSensorClear: () => void;
   onSensorConnect: () => void;
   onSensorDisconnect: () => void;
+  onSensorScan: () => void;
+  onSensorSelect: (device: RunnSensorDevice) => void;
   pendingSettingsChange: PendingSettingsChange | null;
+  preferredSensor: PreferredRunnSensor | null;
   sensorSnapshot: RunnSensorSnapshot;
 }) {
   const confirmationTitle =
@@ -2022,9 +2164,13 @@ function SettingsView({
             </SettingsMediaPanel>
           ) : (
             <SensorConnectionPanel
+              preferredSensor={preferredSensor}
               sensorSnapshot={sensorSnapshot}
+              onClearPreferred={onPreferredSensorClear}
               onConnect={onSensorConnect}
               onDisconnect={onSensorDisconnect}
+              onScan={onSensorScan}
+              onSelect={onSensorSelect}
             />
           )}
         </div>
@@ -2034,17 +2180,28 @@ function SettingsView({
 }
 
 function SensorConnectionPanel({
+  preferredSensor,
   sensorSnapshot,
+  onClearPreferred,
   onConnect,
   onDisconnect,
+  onScan,
+  onSelect,
 }: {
+  preferredSensor: PreferredRunnSensor | null;
   sensorSnapshot: RunnSensorSnapshot;
+  onClearPreferred: () => void;
   onConnect: () => void;
   onDisconnect: () => void;
+  onScan: () => void;
+  onSelect: (device: RunnSensorDevice) => void;
 }) {
   const sample = sensorSnapshot.sample;
-  const canConnect =
+  const canScan =
     sensorSnapshot.status === "idle" || sensorSnapshot.status === "error";
+  const canConnect =
+    !!preferredSensor &&
+    (sensorSnapshot.status === "idle" || sensorSnapshot.status === "error");
   const canDisconnect =
     sensorSnapshot.status === "scanning" ||
     sensorSnapshot.status === "connecting" ||
@@ -2062,7 +2219,15 @@ function SensorConnectionPanel({
           </p>
         </div>
 
-        <div className="sensor-panel-actions grid shrink-0 grid-cols-2 gap-3">
+        <div className="sensor-panel-actions grid shrink-0 grid-cols-3 gap-3">
+          <button
+            type="button"
+            className="sensor-action-button rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel)] px-5 py-3 text-base font-black text-white disabled:border-[var(--color-line)] disabled:bg-[var(--color-panel-muted)] disabled:text-neutral-600"
+            onClick={onScan}
+            disabled={!canScan}
+          >
+            {COPY.sensorScan}
+          </button>
           <button
             type="button"
             className="sensor-action-button rounded-2xl border border-[var(--color-brand-yellow)] bg-[var(--color-brand-yellow)] px-5 py-3 text-base font-black text-black disabled:border-[var(--color-line)] disabled:bg-[var(--color-panel-muted)] disabled:text-neutral-600"
@@ -2085,8 +2250,13 @@ function SensorConnectionPanel({
       <div className="sensor-metric-grid mt-5 grid grid-cols-3 gap-3">
         <SensorMetric label={COPY.sensorStatus} value={formatSensorStatus(sensorSnapshot)} />
         <SensorMetric label={COPY.sensorDevice} value={formatSensorDeviceName(sensorSnapshot)} />
+        <SensorMetric
+          label={COPY.sensorPreferred}
+          value={preferredSensor ? formatSensorDevice(preferredSensor) : COPY.sensorNoPreferred}
+        />
         <SensorMetric label={COPY.sensorLastSignal} value={formatSensorSignalAge(sample)} />
         <SensorMetric label={COPY.sensorSpeed} value={formatSensorSpeed(sample)} />
+        <SensorMetric label={COPY.sensorRawSpeed} value={formatSensorRawSpeed(sample)} />
         <SensorMetric
           label={COPY.sensorIncline}
           value={formatNullableSensorValue(sample?.inclineGrade, "%")}
@@ -2094,6 +2264,10 @@ function SensorConnectionPanel({
         <SensorMetric
           label={COPY.sensorCadence}
           value={formatNullableSensorValue(sample?.cadence, " spm")}
+        />
+        <SensorMetric
+          label={COPY.sensorTotalDistance}
+          value={formatSensorTotalDistance(sample)}
         />
       </div>
 
@@ -2104,15 +2278,25 @@ function SensorConnectionPanel({
       ) : null}
 
       <div className="sensor-device-list mt-5 rounded-3xl border border-[var(--color-line)] bg-[var(--color-panel)] p-5">
-        <p className="text-lg font-black text-neutral-200">
-          {COPY.sensorDiscoveredDevices}
-        </p>
+        <div className="flex items-center justify-between gap-4">
+          <p className="text-lg font-black text-neutral-200">
+            {COPY.sensorDiscoveredDevices}
+          </p>
+          <button
+            type="button"
+            className="rounded-2xl border border-[var(--color-line)] bg-black/30 px-4 py-2 text-sm font-black text-neutral-200 disabled:text-neutral-600"
+            onClick={onClearPreferred}
+            disabled={!preferredSensor}
+          >
+            {COPY.sensorClearPreferred}
+          </button>
+        </div>
         {sensorSnapshot.discoveredDevices.length > 0 ? (
           <ul className="mt-4 grid gap-3">
             {sensorSnapshot.discoveredDevices.map((device) => (
               <li
                 key={device.deviceId}
-                className="sensor-device-row grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-2xl border border-[var(--color-line)] bg-black/30 px-4 py-3"
+                className="sensor-device-row grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-4 rounded-2xl border border-[var(--color-line)] bg-black/30 px-4 py-3"
               >
                 <span className="min-w-0">
                   <span className="block truncate text-base font-black text-white">
@@ -2125,6 +2309,16 @@ function SensorConnectionPanel({
                 <span className="text-sm font-black text-[var(--color-brand-yellow)]">
                   {device.rssi === null ? "-" : `${device.rssi} dBm`}
                 </span>
+                <button
+                  type="button"
+                  className="rounded-xl border border-[var(--color-brand-yellow)] bg-[var(--color-brand-yellow)] px-4 py-2 text-sm font-black text-black disabled:border-[var(--color-line)] disabled:bg-[var(--color-panel-muted)] disabled:text-neutral-600"
+                  onClick={() => onSelect(device)}
+                  disabled={preferredSensor?.deviceId === device.deviceId}
+                >
+                  {preferredSensor?.deviceId === device.deviceId
+                    ? COPY.sensorSelected
+                    : COPY.sensorSelect}
+                </button>
               </li>
             ))}
           </ul>
