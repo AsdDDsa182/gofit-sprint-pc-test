@@ -7,6 +7,9 @@ const SENSOR_MARKER_SPACING_METERS = 0.5;
 const STOP_MARKER_GRACE_MULTIPLIER = 1.5;
 const MIN_STOP_CONFIRM_MS = 350;
 const MAX_STOP_CONFIRM_MS = 1800;
+const STOP_EVIDENCE_CONFIRM_MS = 300;
+const STOP_EVIDENCE_CONFIRM_SAMPLES = 2;
+const STOP_EVIDENCE_RESET_GAP_MS = 1200;
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
@@ -37,6 +40,31 @@ export function createRunnSampleResolver() {
   let lastRscTotalDistanceTimestamp: number | null = null;
   let lastRscMovementTimestamp: number | null = null;
   let lastAcceptedSpeedMps = 0;
+  let stopEvidenceTimestamp: number | null = null;
+  let stopEvidenceSamples = 0;
+
+  function clearStopEvidence() {
+    stopEvidenceTimestamp = null;
+    stopEvidenceSamples = 0;
+  }
+
+  function addStopEvidence(timestamp: number) {
+    if (
+      stopEvidenceTimestamp === null ||
+      timestamp - stopEvidenceTimestamp > STOP_EVIDENCE_RESET_GAP_MS
+    ) {
+      stopEvidenceTimestamp = timestamp;
+      stopEvidenceSamples = 1;
+      return false;
+    }
+
+    stopEvidenceSamples += 1;
+
+    return (
+      stopEvidenceSamples >= STOP_EVIDENCE_CONFIRM_SAMPLES &&
+      timestamp - stopEvidenceTimestamp >= STOP_EVIDENCE_CONFIRM_MS
+    );
+  }
 
   return {
     reset() {
@@ -46,6 +74,7 @@ export function createRunnSampleResolver() {
       lastRscTotalDistanceTimestamp = null;
       lastRscMovementTimestamp = null;
       lastAcceptedSpeedMps = 0;
+      clearStopEvidence();
     },
 
     resolve(
@@ -115,6 +144,7 @@ export function createRunnSampleResolver() {
             distanceDelta <= MAX_PLAUSIBLE_DISTANCE_DELTA_METERS
           ) {
             lastRscMovementTimestamp = timestamp;
+            clearStopEvidence();
             distanceSequence += 1;
           } else if (
             distanceDelta < 0 ||
@@ -151,10 +181,15 @@ export function createRunnSampleResolver() {
         reportedSpeedKph > STOPPED_SPEED_KPH
       ) {
         if (hasMissingExpectedDistance) {
-          speedMps = 0;
-          speedUpdated = previous?.speedMps !== 0;
-          lastAcceptedSpeedMps = 0;
+          const isConfirmedStop = addStopEvidence(timestamp);
+
+          if (isConfirmedStop) {
+            speedMps = 0;
+            speedUpdated = previous?.speedMps !== 0;
+            lastAcceptedSpeedMps = 0;
+          }
         } else {
+          clearStopEvidence();
           speedMps = reportedSpeedMps;
           speedUpdated = true;
           lastAcceptedSpeedMps = reportedSpeedMps;
@@ -164,18 +199,19 @@ export function createRunnSampleResolver() {
       } else if (
         partial.channel === "rsc" &&
         partial.speedUpdated === true &&
-        hasStoppedReport &&
-        (!hasRscDistance ||
-          lastRscMovementTimestamp === null ||
-          hasMissingExpectedDistance)
+        hasStoppedReport
       ) {
-        const wasMoving = speedMps !== 0;
+        const isConfirmedStop = addStopEvidence(timestamp);
 
-        speedMps = 0;
-        speedTimestamp = timestamp;
-        speedSource = "rsc";
-        speedUpdated = wasMoving;
-        lastAcceptedSpeedMps = 0;
+        if (isConfirmedStop) {
+          const wasMoving = speedMps !== 0;
+
+          speedMps = 0;
+          speedTimestamp = timestamp;
+          speedSource = "rsc";
+          speedUpdated = wasMoving;
+          lastAcceptedSpeedMps = 0;
+        }
       }
 
       if (!isFiniteNumber(speedMps)) {
