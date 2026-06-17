@@ -2,11 +2,32 @@ import type { RunnPartialSample } from "./runn-ble-measurements";
 import type { RunnSensorDevice, RunnSensorSample } from "./types";
 
 const STOPPED_SPEED_KPH = 0.2;
-const STOP_CONFIRM_MS = 1500;
 const MAX_PLAUSIBLE_DISTANCE_DELTA_METERS = 20;
+const SENSOR_MARKER_SPACING_METERS = 0.5;
+const STOP_MARKER_GRACE_MULTIPLIER = 1.5;
+const MIN_STOP_CONFIRM_MS = 350;
+const MAX_STOP_CONFIRM_MS = 1800;
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
+}
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(Math.max(value, min), max);
+}
+
+function getAdaptiveStopConfirmMs(speedMps: number) {
+  if (!isFiniteNumber(speedMps) || speedMps <= 0) {
+    return MIN_STOP_CONFIRM_MS;
+  }
+
+  return clamp(
+    (SENSOR_MARKER_SPACING_METERS / speedMps) *
+      1000 *
+      STOP_MARKER_GRACE_MULTIPLIER,
+    MIN_STOP_CONFIRM_MS,
+    MAX_STOP_CONFIRM_MS,
+  );
 }
 
 export function createRunnSampleResolver() {
@@ -15,6 +36,7 @@ export function createRunnSampleResolver() {
   let lastRscTotalDistanceMeters: number | null = null;
   let lastRscTotalDistanceTimestamp: number | null = null;
   let lastRscMovementTimestamp: number | null = null;
+  let lastAcceptedSpeedMps = 0;
 
   return {
     reset() {
@@ -23,6 +45,7 @@ export function createRunnSampleResolver() {
       lastRscTotalDistanceMeters = null;
       lastRscTotalDistanceTimestamp = null;
       lastRscMovementTimestamp = null;
+      lastAcceptedSpeedMps = 0;
     },
 
     resolve(
@@ -103,10 +126,20 @@ export function createRunnSampleResolver() {
         }
       }
 
+      const stopReferenceSpeedMps = Math.max(
+        reportedSpeedMps,
+        previous?.speedMps ?? 0,
+        lastAcceptedSpeedMps,
+      );
+      const stopConfirmMs = getAdaptiveStopConfirmMs(stopReferenceSpeedMps);
       const hasFreshRscDistance =
         lastRscMovementTimestamp !== null &&
-        timestamp - lastRscMovementTimestamp < STOP_CONFIRM_MS;
+        timestamp - lastRscMovementTimestamp < stopConfirmMs;
       const hasRscDistance = lastRscTotalDistanceMeters !== null;
+      const hasMissingExpectedDistance =
+        hasRscDistance &&
+        lastRscMovementTimestamp !== null &&
+        !hasFreshRscDistance;
       const hasStoppedReport =
         reportedSpeedKph <= STOPPED_SPEED_KPH &&
         cadence !== null &&
@@ -117,15 +150,24 @@ export function createRunnSampleResolver() {
         partial.speedUpdated === true &&
         reportedSpeedKph > STOPPED_SPEED_KPH
       ) {
-        speedMps = reportedSpeedMps;
+        if (hasMissingExpectedDistance) {
+          speedMps = 0;
+          speedUpdated = previous?.speedMps !== 0;
+          lastAcceptedSpeedMps = 0;
+        } else {
+          speedMps = reportedSpeedMps;
+          speedUpdated = true;
+          lastAcceptedSpeedMps = reportedSpeedMps;
+        }
         speedTimestamp = timestamp;
         speedSource = "rsc";
-        speedUpdated = true;
       } else if (
         partial.channel === "rsc" &&
         partial.speedUpdated === true &&
         hasStoppedReport &&
-        (!hasRscDistance || !hasFreshRscDistance)
+        (!hasRscDistance ||
+          lastRscMovementTimestamp === null ||
+          hasMissingExpectedDistance)
       ) {
         const wasMoving = speedMps !== 0;
 
@@ -133,6 +175,7 @@ export function createRunnSampleResolver() {
         speedTimestamp = timestamp;
         speedSource = "rsc";
         speedUpdated = wasMoving;
+        lastAcceptedSpeedMps = 0;
       }
 
       if (!isFiniteNumber(speedMps)) {
