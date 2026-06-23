@@ -1,0 +1,89 @@
+{
+  "name": "gofit-sprint-control",
+  "version": "0.2.1",
+  "private": true,
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "desktop": "npm run build && electron .",
+    "package:installer": "npm run build && electron-builder --win nsis",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit --incremental false",
+    "package:portable": "powershell.exe -ExecutionPolicy Bypass -File scripts/build-portable.ps1"
+  },
+  "build": {
+    "appId": "kr.gofit.sprint.control",
+    "productName": "GOFIT SPRINT Control",
+    "artifactName": "GOFIT-SPRINT-Control-Setup-v${version}.${ext}",
+    "asar": true,
+    "directories": {
+      "output": "installer-v0.2.1"
+    },
+    "files": [
+      "electron/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": ".next/standalone",
+        "to": "app-server",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": ".next/standalone/node_modules",
+        "to": "app-server/node_modules",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": ".next/static",
+        "to": "app-server/.next/static",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "GOFIT SPRINT Control"
+    }
+  },
+  "dependencies": {
+    "lucide-react": "^1.17.0",
+    "next": "^15.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3.3.5",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "autoprefixer": "^10.4.20",
+    "electron": "^42.4.1",
+    "electron-builder": "^26.15.3",
+    "eslint": "^9.0.0",
+    "eslint-config-next": "^15.0.0",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.6.0"
+  }
+}

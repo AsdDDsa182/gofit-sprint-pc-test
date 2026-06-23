@@ -5,11 +5,28 @@ node_modules/
 .next/
 out/
 
+# Build artifacts
+artifacts/
+.codex-android-sdk-temp/
+.codex-jdk-temp/
+gofit-sprint-control/.next/
+gofit-sprint-control/node_modules/
+gofit-sprint-control/dist/
+gofit-sprint-control/installer/
+gofit-sprint-control/installer-*/
+gofit-sprint-control/installer-release/
+gofit-sprint-control/*.zip
+gofit-sprint-control/*.log
+gofit-sprint-control/*.err
+
 # Logs
 *.log
 
 # Environment
 .env*
+
+# Local editor settings
+.vscode/
 
 # System files
 .DS_Store

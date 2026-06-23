@@ -1,37 +1,47 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {
-  async headers() {
-    return [
-      {
-        source: "/",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "no-store, no-cache, must-revalidate, proxy-revalidate",
-          },
-        ],
+const isOfflineExport = process.env.GOFIT_OFFLINE_EXPORT === "1";
+
+const nextConfig: NextConfig = isOfflineExport
+  ? {
+      output: "export",
+      trailingSlash: true,
+      images: {
+        unoptimized: true,
       },
-      {
-        source: "/sw.js",
-        headers: [
+    }
+  : {
+      async headers() {
+        return [
           {
-            key: "Cache-Control",
-            value: "no-store, no-cache, must-revalidate, proxy-revalidate",
+            source: "/",
+            headers: [
+              {
+                key: "Cache-Control",
+                value: "no-store, no-cache, must-revalidate, proxy-revalidate",
+              },
+            ],
           },
-        ],
-      },
-      {
-        source: "/manifest.webmanifest",
-        headers: [
           {
-            key: "Cache-Control",
-            value: "no-cache",
+            source: "/sw.js",
+            headers: [
+              {
+                key: "Cache-Control",
+                value: "no-store, no-cache, must-revalidate, proxy-revalidate",
+              },
+            ],
           },
-        ],
+          {
+            source: "/manifest.webmanifest",
+            headers: [
+              {
+                key: "Cache-Control",
+                value: "no-cache",
+              },
+            ],
+          },
+        ];
       },
-    ];
-  },
-};
+    };
 
 export default nextConfig;

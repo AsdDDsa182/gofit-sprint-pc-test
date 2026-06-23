@@ -1,10 +1,11 @@
 {
   "name": "gofit-sprint",
-  "version": "0.1.0",
+  "version": "1.0.14",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:offline": "powershell.exe -ExecutionPolicy Bypass -File scripts/build-offline-apk.ps1",
     "start": "next start",
     "lint": "eslint ."
   },

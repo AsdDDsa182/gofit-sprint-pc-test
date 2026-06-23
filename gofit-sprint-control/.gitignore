@@ -1,0 +1,9 @@
+.next/
+node_modules/
+dist/
+installer/
+installer-*/
+out/
+*.log
+*.err
+*.tsbuildinfo
